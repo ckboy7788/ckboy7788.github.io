@@ -44,10 +44,12 @@ a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:760px){
 .pg{min-height:max(100vh,440px)!important;min-height:max(100dvh,440px)!important}
 .dip,.cd .bn,.cp>span{display:none}
-.pg header{padding:12px 16px 4px!important}
-.pg header>div{flex-wrap:nowrap!important;gap:14px!important}
-.pg .hand{width:clamp(84px,23vw,104px)}
-.pg header p{font-size:clamp(16px,4.5vw,20px)!important;line-height:1.5!important}
+.pg header{padding:14px 12px 2px!important;justify-content:center!important}
+.pg header>div{flex-direction:column;flex-wrap:nowrap!important;gap:8px!important;text-align:center}
+/* LOGO 是主標題：依螢幕剩下的高度放大 */
+.pg .hand{width:clamp(76px,calc(100vh - 66.7vw - 195px),min(60vw,250px));width:clamp(76px,calc(100dvh - 66.7vw - 195px),min(60vw,250px))}
+.pg header br{display:none}
+.pg header p{font-size:clamp(14px,4.4vw,20px)!important;line-height:1.5!important;white-space:nowrap}
 .pg main{padding:8px 10px 18px!important}
 .rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:46px 6px;max-width:460px;width:100%}
 .zn::before{inset:-22px -4px -9px;border-width:1.5px;border-radius:18px}
@@ -60,7 +62,9 @@ a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .pg footer a{min-height:42px!important}
 .pg footer span{display:none}
 }
-@media(max-width:760px) and (max-height:470px){.pg .hand{width:64px}.rail{gap:38px 6px}.cd>div{width:min(100%,104px);box-sizing:border-box;margin:0 auto}}
+/* 從手機桌面開啟時，避開底部橫條 */
+@media(max-width:760px) and (display-mode:standalone){.pg footer{padding-bottom:28px!important}}
+@media(max-width:760px) and (max-height:470px){.rail{gap:38px 6px}.cd>div{width:min(100%,104px);box-sizing:border-box;margin:0 auto}}
 html{scrollbar-color:#6d4a1c #0c0807;scrollbar-width:thin}
 @media(min-width:761px) and (max-width:1099px){.rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:66px 24px;max-width:720px}.cd>div{width:min(100%,200px);box-sizing:border-box;margin:0 auto}}
 @media(min-width:1500px) and (min-height:860px){.rail{max-width:1500px;gap:20px}}
