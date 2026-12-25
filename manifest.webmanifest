@@ -1,0 +1,29 @@
+{
+ "id": "/index.html",
+ "name": "CK師總入口",
+ "short_name": "CK師",
+ "lang": "zh-Hant",
+ "start_url": "/index.html",
+ "scope": "/index.html",
+ "display": "standalone",
+ "background_color": "#0c0807",
+ "theme_color": "#0c0807",
+ "icons": [
+  {
+   "src": "/app-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/app-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "/app-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
