@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CK師｜發公告</title>
+<meta name="robots" content="noindex"><meta name="theme-color" content="#0c0807"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/app-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:#0c0807 radial-gradient(circle at 50% 0,#33200f 0,#160d09 420px,#0c0807 760px) no-repeat;color:#fff3cf;font:17px/1.6 'Noto Sans TC',sans-serif}
+main{max-width:640px;margin:0 auto;padding:18px 18px 60px}
+h1,h2{font-family:'LXGW WenKai TC','Noto Sans TC',sans-serif;color:#f8dc98;line-height:1.3;margin:0}h1{font-size:32px}h2{font-size:24px;margin:38px 0 4px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.warn{margin:0 0 20px;padding:12px 16px;border-radius:14px;background:#6e1d15;color:#fff;font-weight:500}
+fieldset{border:0;margin:0 0 20px;padding:0}legend,label.l{display:block;padding:0;margin-bottom:8px;font-weight:700;color:#f8dc98}
+.ch{display:flex;flex-wrap:wrap;gap:8px}
+.ch label{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1.5px solid #7a5a2a;border-radius:99px;cursor:pointer}
+.ch input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.ch label:has(:checked){background:#f0c665;border-color:#f0c665;color:#1a100b;font-weight:700}
+.ch label:has(:focus-visible),a:focus-visible,button:focus-visible,.i:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.i{display:block;width:100%;min-height:50px;padding:10px 14px;border:1.5px solid #7a5a2a;border-radius:12px;background:#fffaf0;color:#1b130d;font:inherit}
+textarea.i{min-height:92px;resize:vertical}small{display:block;margin-top:6px;font-size:15px;color:#dcbf86}small.bad{color:#ffb4a6;font-weight:700}
+.b{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border:0;border-radius:14px;background:#f0c665;color:#1a100b;font:700 20px 'Noto Sans TC',sans-serif;text-decoration:none;cursor:pointer}
+.b:disabled{opacity:.5}.b.line{background:#06c755;color:#04240f}.b.s{background:none;border:1.5px solid #d6a243;color:#f8dc98;font-size:17px;min-height:48px;margin-top:10px}
+.a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border:0;background:none;color:#f8dc98;font:inherit;font-size:16px;text-decoration:underline;cursor:pointer}
+pre{margin:14px 0;padding:14px 16px;border-radius:16px 16px 16px 4px;background:#fff;color:#1b1b1b;font:16px/1.6 'Noto Sans TC',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+ul{list-style:none;margin:0;padding:0}li{padding:14px 0 6px;border-top:1px solid #4a3319}li b{display:block;font-size:18px;line-height:1.45}li span{font-size:15px;color:#dcbf86}
+#msg{min-height:26px;margin:10px 0 0;color:#ffd9a0}
+.ok{padding:20px;border:1.5px solid #d6a243;border-radius:20px;background:#1d130c;margin-bottom:22px}.ok h2{margin:0}
+</style></head><body><main>
+<div class="top"><h1>發公告</h1><button class="a" id="out" hidden>登出</button></div>
+<section id="in" hidden><p>請用老師的 Google 帳號登入，其他帳號不能發公告。</p><button class="b" id="login">用 Google 登入</button></section>
+<section id="done" class="ok" hidden><h2>已經放上首頁</h2><pre id="txt"></pre><a class="b line" id="line" target="_blank" rel="noopener">分享到 LINE</a><button class="b s" id="copy" type="button">複製文字</button><small>按「分享到 LINE」後選群組，再按傳送。電腦上請用「複製文字」貼到 LINE。</small><button class="a" id="more" type="button">再寫一則</button></section>
+<form id="f" hidden>
+<p class="warn">首頁任何人都看得到。不要寫學生姓名、座號、學號或分數。</p>
+<fieldset><legend>種類</legend><div class="ch" id="kind"></div></fieldset>
+<fieldset><legend>給誰看</legend><div class="ch" id="to"></div></fieldset>
+<fieldset><label class="l" for="title">標題</label><input class="i" id="title" maxlength="40" required autocomplete="off"><small id="chk"></small></fieldset>
+<fieldset><label class="l" for="body">說明（可以不寫）</label><textarea class="i" id="body" maxlength="300"></textarea></fieldset>
+<fieldset><label class="l" for="site">點了去哪裡</label><select class="i" id="site"></select><input class="i" id="url" type="url" inputmode="url" placeholder="貼上網址，https:// 開頭" style="margin-top:8px" hidden></fieldset>
+<fieldset><label class="l" for="due">截止日（可以不填）</label><input class="i" id="due" type="date"><small>過了這天，公告會排到最後並標示「已截止」。</small></fieldset>
+<button class="b" id="go">發布到首頁</button><button class="b s" id="cancel" type="button" hidden>不改了</button></form>
+<p id="msg" role="status"></p>
+<section id="old" hidden><h2>已發布的公告</h2><ul></ul></section>
+</main><script>
+const $=i=>document.getElementById(i),pad=n=>String(n).padStart(2,'0'),dstr=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const KIND=['作業','成績','考試','活動','其他'],TO=['全部','高三','石斑','二年級'];
+const SITE=[['','不放連結',''],['石斑成績歷程','石斑成績歷程','https://script.google.com/macros/s/AKfycbzbSJStBLpIKDTJkO2FK6EWztpFOc4mPoenqgX8JtE4-5dOFfkVv1pPORgdjLBaUk_n/exec?page=grades'],['二升三黃金週測','二升三黃金週測','https://script.google.com/macros/s/AKfycbwo08rp8_1MGLvKTEsUb7OB5Kx0Z0SuVOBpHtgIHhhn-KvHreVqXfidh3g8OJ7LE7to/exec'],['學測模考歷程','學測模考歷程','https://script.google.com/macros/s/AKfycbxvvz80LhAe_t97cxaa5k_3fIfScru1UtJVsRDkKAMLPgj_Q1CNasvGd5RUYMu08iiaUA/exec'],['高中物理教材','高中物理教材','https://ckboy7788.github.io/ckphy/'],['大學申請資源','大學申請資源','https://ckboy7788.github.io/gsat-explorer/'],['格物仙境','格物仙境','https://ckboy7788.github.io/shiban-sect/'],['課堂百寶箱','課堂百寶箱','https://ckboy7788.github.io/toolbox/'],['*','其他網址','']];
+const HINT={作業:'例如：第三章學習單，請在期限前完成',成績:'例如：第二次段考成績出來了',考試:'例如：週測開放作答',活動:'例如：明天社團時間改地點',其他:'例如：下週一物理課帶計算機'};
+const chips=(id,a)=>$(id).innerHTML=a.map((x,i)=>`<label><input type="radio" name="${id}" value="${x}" ${i?'':'checked'}>${x}</label>`).join('');
+chips('kind',KIND);chips('to',TO);$('site').innerHTML=SITE.map((s,i)=>`<option value="${i}">${s[1]}</option>`).join('');
+const val=n=>document.querySelector(`[name=${n}]:checked`).value,set=(n,v)=>{const e=[...document.getElementsByName(n)].find(e=>e.value===v);if(e)e.checked=true};
+let items=[],editing=null,store=null;
+const wk=s=>{const[a,b,c]=s.split('-').map(Number);return `${b}/${c}（${'日一二三四五六'[new Date(a,b-1,c).getDay()]}）`};
+const ext=u=>u+(u.includes('openExternalBrowser')?'':(u.includes('?')?'&':'?')+'openExternalBrowser=1');   // LINE 會改用手機瀏覽器開，學校帳號才能登入
+const addExt=u=>{const[p,h]=u.split('#');return ext(p)+(h?'#'+h:'')};
+const text=x=>[`【${x.to==='全部'?'':x.to+'｜'}${x.kind}】${x.title}`,x.body,x.due&&`截止：${wk(x.due)}`,x.url?addExt(x.url):'',].filter(Boolean).join('\n');
+const say=s=>$('msg').textContent=s||'';
+const check=()=>{const t=$('title').value+' '+$('body').value,bad=/\d+(\.\d+)?\s*分(?!鐘|科|組|享|散|析|之)|座號|學號|\d{1,2}\s*號(?![碼]|前|截)|第\s*\d+\s*名/.test(t);$('chk').className=bad?'bad':'';$('chk').textContent=bad?'這裡看起來有分數、座號或名次，請確認沒有寫到個人資料。':HINT[val('kind')]};
+$('f').addEventListener('input',check);
+$('site').onchange=()=>{$('url').hidden=SITE[$('site').value][0]!=='*'};
+const kindSite={石斑:1,高三:3};
+$('kind').addEventListener('change',pick);$('to').addEventListener('change',pick);
+function pick(){if(val('kind')==='成績'&&!editing&&kindSite[val('to')]){$('site').value=kindSite[val('to')];$('site').onchange()}}
+function share(x){const t=text(x);$('txt').textContent=t;$('line').href='https://line.me/R/share?text='+encodeURIComponent(t);$('done').hidden=false;$('f').hidden=true;say('');scrollTo(0,0)}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('txt').textContent);$('copy').textContent='已複製'}catch(e){getSelection().selectAllChildren($('txt'));$('copy').textContent='請長按上面的文字複製'}setTimeout(()=>$('copy').textContent='複製文字',2500)};
+function reset(){editing=null;$('f').reset();$('url').hidden=true;$('go').textContent='發布到首頁';$('cancel').hidden=true;check()}
+$('more').onclick=()=>{$('done').hidden=true;$('f').hidden=false;reset();$('title').focus()};$('cancel').onclick=reset;
+function draw(){$('old').hidden=!items.length;$('old').querySelector('ul').replaceChildren(...items.map(x=>{const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('b');s.textContent=[x.kind,x.to,wk(x.day),x.due&&wk(x.due)+'截止'].filter(Boolean).join('・');b.textContent=x.title;li.append(s,b);
+  const btn=(t,f)=>{const e=document.createElement('button');e.type='button';e.className='a';e.textContent=t;e.onclick=()=>f(e);li.append(e)};
+  btn('分享到 LINE',()=>share(x));btn('修改',()=>{editing=x.id;set('kind',x.kind);set('to',x.to);$('title').value=x.title;$('body').value=x.body||'';$('due').value=x.due||'';let i=SITE.findIndex(s=>s[2]===(x.url||''));if(i<0){i=SITE.length-1;$('url').value=x.url}$('site').value=i;$('site').onchange();$('go').textContent='儲存修改';$('cancel').hidden=false;$('done').hidden=true;$('f').hidden=false;check();$('f').scrollIntoView()});
+  btn('刪除',e=>{if(e.dataset.y)return save(a=>a.filter(y=>y.id!==x.id)).then(()=>say('已刪除。'),fail);e.dataset.y=1;e.textContent='再按一次就刪除';setTimeout(()=>{delete e.dataset.y;e.textContent='刪除'},3500)});return li}))}
+const fail=e=>say('沒有成功：'+(e.code==='permission-denied'?'這個帳號不能發公告。':e.message));
+async function save(f){items=(await store.update(f)).slice();draw()}
+$('f').onsubmit=async e=>{e.preventDefault();const s=SITE[$('site').value],url=s[0]==='*'?$('url').value.trim():s[2];if(s[0]==='*'&&!/^https:\/\/\S+$/.test(url))return say('網址要用 https:// 開頭。');
+  const o=items.find(y=>y.id===editing),x={id:editing||Date.now().toString(36),kind:val('kind'),to:val('to'),title:$('title').value.trim(),body:$('body').value.trim(),url,go:!url?'':s[0]==='*'?'打開連結':'前往'+s[1],due:$('due').value,day:o?o.day:dstr(),at:o?o.at:Date.now()};if(!x.title)return say('請寫標題。');
+  $('go').disabled=true;say('發布中…');try{await save(a=>[x,...a.filter(y=>y.id!==x.id)].sort((p,q)=>q.at-p.at).slice(0,40));say('');share(x);reset()}catch(e){fail(e)}$('go').disabled=false};
+function enter(s,first){store=s;items=first;$('in').hidden=true;$('f').hidden=false;$('out').hidden=!s.out;say('');check();draw()}
+/*DEMO*/
+(()=>{const CFG={apiKey:'AIzaSyCPG4lSuB_d-6o5E3ae3kTH2lcArOrf33w',authDomain:'ckboy7788-38ec2.firebaseapp.com',projectId:'ckboy7788-38ec2',appId:'1:68566039822:web:ffb6a2ae6e3404b9916b5f'},FB='https://www.gstatic.com/firebasejs/10.14.1/firebase-';
+const load=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=FB+u;s.onload=ok;s.onerror=()=>no(new Error('連不到登入服務，請檢查網路。'));document.head.append(s)});
+if(/Line\//.test(navigator.userAgent)&&!location.search.includes('openExternalBrowser'))return location.replace(location.pathname+'?openExternalBrowser=1');
+say('連線中…');(async()=>{await load('app-compat.js');await Promise.all([load('auth-compat.js'),load('firestore-compat.js')]);
+firebase.initializeApp(CFG);const au=firebase.auth(),db=firebase.firestore(),ref=db.collection('board').doc('public');const parse=d=>d.exists?JSON.parse(d.data().items):[];
+$('login').onclick=()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});au.signInWithPopup(p).catch(e=>say(/popup-closed|cancelled/.test(e.code)?'':e.code==='auth/popup-blocked'?'瀏覽器擋住了登入視窗，請再按一次，或改用 Safari、Chrome 開這一頁。':'登入沒有成功：'+e.message))};
+$('out').onclick=()=>au.signOut();
+au.onAuthStateChanged(async u=>{$('f').hidden=$('old').hidden=$('done').hidden=true;$('out').hidden=!u;if(!u){$('in').hidden=false;return say('')}
+ try{await db.collection('board').doc('teacher').get({source:'server'})}catch(e){$('in').hidden=false;if(e.code==='permission-denied'){say('「'+u.email+'」不能發公告，請改用老師的帳號。');return}return fail(e)}   // 只有老師讀得到這一筆，用來確認身分
+ try{enter({out:1,update:f=>db.runTransaction(async t=>{const a=f(parse(await t.get(ref)));t.set(ref,{items:JSON.stringify(a),at:firebase.firestore.FieldValue.serverTimestamp()});return a})},parse(await ref.get({source:'server'})))}catch(e){fail(e)}})})().catch(fail)})();
+/*END*/
+</script></body></html>
