@@ -160,7 +160,7 @@ if(location.hash==='#news')setTimeout(()=>nb.disabled||bd.showModal(),900);
 #ap{position:fixed;inset:0;z-index:9;overflow-y:auto;background:radial-gradient(circle at 50% 110%,#4a2b11 0,#1a100b 45%,#0c0807 80%);color:#fff3cf;font:17px/1.6 'Noto Sans TC',sans-serif}
 #ap[hidden],#ap [hidden]{display:none!important}
 #ap .in{max-width:460px;margin:0 auto;padding:26px 20px 40px;text-align:center}
-#ap .ic{width:104px;height:104px;border-radius:24px;box-shadow:0 0 0 1px #6d4a1c}
+#ap .ic{width:76px;height:76px;border-radius:18px;box-shadow:0 0 0 1px #6d4a1c}
 #ap h2{font:700 29px/1.3 'LXGW WenKai TC','Noto Sans TC',sans-serif;color:#f8dc98;margin:14px 0 6px}
 #ap p{margin:0 0 16px}
 #ap .b{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;box-sizing:border-box;border:0;border-radius:14px;background:#f0c665;color:#1a100b;font:700 20px 'Noto Sans TC',sans-serif;text-decoration:none;cursor:pointer;margin:0 0 18px}
@@ -170,36 +170,99 @@ if(location.hash==='#news')setTimeout(()=>nb.disabled||bd.showModal(),900);
 #ap li b{color:#f8dc98}#ap li small{display:block;font-size:15px;line-height:1.5;color:#dcbf86}
 #ap .ui{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f4f4f6;color:#1c1c1e;border-radius:12px;padding:12px 16px;margin-top:10px;font-size:17px;line-height:1.3}
 #ap .ui svg{width:28px;height:28px;flex:none}#ap .ui em{font-style:normal;font-weight:700;color:#0a6cff}
+#ap .tb{display:flex;gap:8px;margin:0 0 16px}
+#ap .tb button,#ap .ch button{flex:1;min-height:48px;padding:6px 8px;border:1.5px solid #8a6428;border-radius:12px;background:none;color:#f8dc98;font:700 17px/1.3 'Noto Sans TC',sans-serif;cursor:pointer}
+#ap [aria-pressed=true]{background:#f0c665!important;color:#1a100b!important;border-color:#f0c665!important}
+#ap .ch{display:flex;gap:8px;margin:8px 0 18px}#ap .ch button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px;min-height:76px}
+#ap .ch svg{width:28px;height:28px;stroke:currentColor}
+#ap .key{margin:0 0 18px;padding:12px 16px;border:2px solid #f0c665;border-radius:14px;background:#3a2410;text-align:left;font-size:18px}
+#ap .key b,#ap .q{color:#f8dc98;font-weight:700}#ap .q{margin:0}
+#ap li{padding:18px 0!important}#ap li>div>b:first-child{font-size:20px;line-height:1.45;color:#fff3cf}
+#ap li b i{font-style:normal;color:#ffd46b}
+#ap .mk{display:block;width:100%;height:auto;margin-top:12px;border-radius:14px;background:#26262b}
+#ap .rg{transform-box:fill-box;transform-origin:center;animation:apr 1.3s ease-in-out infinite}@keyframes apr{50%{transform:scale(1.13)}}
+@media(prefers-reduced-motion:reduce){#ap .rg{animation:none}}
+#ap .cp2{background:none;border:1.5px solid #f0c665;color:#f8dc98;font-size:18px}
 #ap .x{display:inline-flex;align-items:center;min-height:44px;color:#f8dc98;font-size:16px;background:none;border:0;text-decoration:underline;cursor:pointer;font-family:inherit}
 #ap .qr{width:min(74vw,400px);height:auto;background:#fff;border-radius:18px;padding:18px;box-sizing:border-box;display:block;margin:0 auto 16px}
 </style>
 <div class="in"><img class="ic" src="/app-192.png" alt="CK師圖示" width="104" height="104">
 <h2 id="apt">把 CK師 放到手機桌面</h2>
-<section data-v="line" hidden><p>這裡是 App 裡面的小瀏覽器，不能加到桌面。先換到手機的瀏覽器。</p>
+<section data-v="line" hidden><div class="key" data-lt></div>
 <a class="b" data-ln href="/app/?openExternalBrowser=1">用瀏覽器打開</a>
-<ol data-ot><li><div>點畫面角落的 <b>⋯</b> 或 <b>⋮</b></div></li><li><div>選 <b>用瀏覽器開啟</b><small>iPhone 選 Safari，Android 選 Chrome</small></div></li></ol></section>
-<section data-v="ios" hidden><p>照著點三下就好。</p><ol>
-<li><div>點 <b>分享</b><div class="ui"><span>長這樣的按鈕</span><svg viewBox="0 0 28 28" fill="none" stroke="#0a6cff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11H6v13h16V11h-3M14 17V3M9.500 7.500L14 3l4.500 4.500"/></svg></div><small style="margin-top:8px">找不到的話，先點網址列旁邊的 ⋯，裡面就有「分享」。</small></div></li>
-<li><div>往下滑，選 <b>加入主畫面</b><div class="ui"><span>加入主畫面</span><svg viewBox="0 0 28 28" fill="none" stroke="#1c1c1e" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="20" height="20" rx="5"/><path d="M14 9v10M9 14h10"/></svg></div></div></li>
-<li><div>按右上角的 <b>加入</b><div class="ui"><span style="display:flex;align-items:center;gap:10px"><img src="/app-192.png" alt="" width="40" height="40" style="border-radius:9px">CK師</span><em>加入</em></div><small style="margin-top:8px">看到「以網頁 App 開啟」的話，讓它開著。</small></div></li></ol></section>
-<section data-v="android" hidden><div data-rd hidden><p>按一下，再按「安裝」。</p><button class="b" type="button" data-in>安裝 CK師</button><p style="color:#dcbf86;font-size:15px">按鈕沒反應的話，照下面做：</p></div><p data-nr>照著點三下就好。</p><ol>
-<li><div>點右上角的 <b>⋮</b><small>請用 Chrome 開這一頁</small></div></li>
-<li><div>選 <b>加到主畫面</b><div class="ui"><span>加到主畫面</span><svg viewBox="0 0 28 28" fill="none" stroke="#1c1c1e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 15v8H7V5h7M18 4v8M14 8h8"/></svg></div><small style="margin-top:8px">有些手機寫「安裝應用程式」。</small></div></li>
-<li><div>按 <b>安裝</b> 或 <b>新增</b></div></li></ol></section>
+<p data-lw>按了沒反應，或沒有這個按鈕，就用下面的方法：</p>
+<button class="b cp2" type="button" data-cp>複製網址</button>
+<ol><li><div><b>按上面的「複製網址」</b></div></li><li><div><b data-br></b></div></li><li><div><b>在網址列貼上，按前往</b><small>接著會出現下一步的說明。</small></div></li></ol></section>
 <section data-v="done" hidden><p>裝好了。回到手機桌面，點「CK師」就能打開。</p></section>
-<section data-v="pc" hidden><p>用手機相機掃一下，照著畫面做就好。</p><img class="qr" src="/app/qr.svg" alt="安裝頁的 QR code"><p style="overflow-wrap:anywhere">ckboy7788.github.io/app</p></section>
+<section data-v="pc" hidden><p>用手機相機掃一下，照著手機畫面做就好。</p><img class="qr" src="/app/qr.svg" alt="安裝頁的 QR code"><p style="overflow-wrap:anywhere">ckboy7788.github.io/app</p><p class="q" style="margin:26px 0 10px">先看看步驟</p></section>
+<div data-g hidden><div class="tb" role="group" aria-label="你的手機"><button type="button" data-os="ios">iPhone</button><button type="button" data-os="android">Android</button></div><div data-st></div></div>
 <button class="x" type="button" data-x>先不用，直接看網站</button></div></div>
 <script>
 (()=>{const A=document.getElementById('ap'),u=navigator.userAgent,app=navigator.standalone||matchMedia('(display-mode: standalone)').matches,l=document.querySelector('[data-app]');
 if(app&&l){const t=l.parentNode;l.remove();if(!t.children.length)t.remove()}
-let ev=null;const q=s=>A.querySelector(s),show=v=>A.querySelectorAll('[data-v]').forEach(e=>e.hidden=e.dataset.v!==v);
-const kind=()=>{if(/\bLine\//i.test(u)){q('[data-ot]').hidden=true;return'line'}if(/FBAN|FBAV|Instagram|Messenger|MicroMessenger/i.test(u)){q('[data-ln]').hidden=true;return'line'}if(/iPhone|iPad|iPod/.test(u)||(/Mac/.test(u)&&navigator.maxTouchPoints>1))return'ios';return/Android/.test(u)?'android':'pc'};
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;q('[data-rd]').hidden=false;q('[data-nr]').hidden=true});
+const q=s=>A.querySelector(s),LINE=/\bLine\//i.test(u),INAPP=LINE||/FBAN|FBAV|Instagram|Messenger|MicroMessenger|GSA\//i.test(u),PAD=/iPad/.test(u)||(/Mac/.test(u)&&navigator.maxTouchPoints>1),IOS=/iPhone|iPod/.test(u)||PAD,AND=/Android/.test(u);
+/* ---- 圖示與示意圖 ---- */
+const I={share:'<path d="M9 11H6v13h16V11h-3M14 17V3M9.500 7.500L14 3l4.500 4.500"/>',menu:'<path d="M5 8h18M5 14h18M5 20h18"/>',dots:'<path d="M6 14h.01M14 14h.01M22 14h.01" stroke-width="4"/>',vdots:'<path d="M14 6v.01M14 14v.01M14 22v.01" stroke-width="4.500"/>',tabs:'<rect x="4" y="9" width="15" height="15" rx="3"/><path d="M9 5h12a3 3 0 0 1 3 3v12"/>',back:'<path d="M17 5l-9 9 9 9"/>',fwd:'<path d="M11 5l9 9-9 9"/>',book:'<path d="M14 8c-3-3-7-3-10-2v15c3-1 7-1 10 2 3-3 7-3 10-2V6c-3-1-7-1-10 2v15"/>',plus:'<rect x="4" y="4" width="20" height="20" rx="5"/><path d="M14 9v10M9 14h10"/>',home:'<path d="M19 15v8H7V5h7M18 4v8M14 8h8"/>'};
+const ic=(n,x=0,y=0,c='#1c1c1e',s=1)=>`<g transform="translate(${x-14*s} ${y-14*s}) scale(${s})" fill="none" stroke="${c}" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${I[n]}</g>`;
+const one=n=>`<svg viewBox="0 0 28 28" fill="none" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const tx=(x,y,t,o='')=>`<text x="${x}" y="${y}" font-family="Noto Sans TC,sans-serif" font-size="16" fill="#1c1c1e" ${o}>${t}</text>`;
+const rr=(x,y,w,h,r,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`;
+const ring=(x,y,r=25)=>`<circle class="rg" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#e3261b" stroke-width="5"/>`;
+const svg=(h,b,t)=>`<svg class="mk" viewBox="0 0 360 ${h}" role="img" aria-label="${t}">${b}</svg>`;
+/* 手機外框：foot 畫下半支、head 畫上半支；ax＝要按的位置 */
+const say=(x,y,up)=>{const bx=Math.max(24,Math.min(x-58,220));return rr(bx,up?y:y-38,116,38,19,'#e3261b')+`<path d="M${x-10} ${up?y+2:y-2}L${x} ${up?y-14:y+14}L${x+10} ${up?y+2:y-2}Z" fill="#e3261b"/>`+`<text x="${bx+58}" y="${up?y+26:y-12}" text-anchor="middle" font-family="Noto Sans TC,sans-serif" font-size="19" font-weight="700" fill="#fff">點這裡</text>`};
+const pg='<image href="/app-192.png" x="152" y="{y}" width="56" height="56"/>';
+const foot=(bar,x,y,t)=>svg(212,`<path d="M20 0V174a28 28 0 0 0 28 28H312a28 28 0 0 0 28-28V0Z" fill="#0c0807"/><path d="M20 0V174a28 28 0 0 0 28 28H312a28 28 0 0 0 28-28V0" fill="none" stroke="#9a9aa2" stroke-width="5"/>`+pg.replace('{y}',6)+bar+ring(x,y)+say(x,y-44),t);
+const head=(bar,x,y,t)=>svg(212,`<path d="M20 212V38a28 28 0 0 1 28-28H312a28 28 0 0 1 28 28V212Z" fill="#0c0807"/><path d="M23 34a26 26 0 0 1 26-21H311a26 26 0 0 1 26 21V84H23Z" fill="#f4f4f6"/><path d="M20 212V38a28 28 0 0 1 28-28H312a28 28 0 0 1 28 28V212" fill="none" stroke="#9a9aa2" stroke-width="5"/>`+pg.replace('{y}',146)+bar+ring(x,y)+say(x,y+42,1),t);
+const url=(x,w,y,f='#fff')=>rr(x,y-19,w,38,19,f)+tx(x+w/2,y+5,'ckboy7788…','text-anchor="middle"');
+const M={
+ i27:foot(rr(34,140,46,46,23,'#fff')+ic('menu',57,163)+url(90,180,163)+rr(280,140,46,46,23,'#fff')+ic('tabs',303,163),57,163,'Safari 下方網址列，最左邊的三條線按鈕被圈起來'),
+ i26:foot(rr(34,140,46,46,23,'#fff')+ic('back',57,163)+url(90,180,163)+rr(280,140,46,46,23,'#fff')+ic('dots',303,163),303,163,'Safari 下方網址列，最右邊的三個點按鈕被圈起來'),
+ i18:foot('<path d="M23 132H337V174a26 26 0 0 1-26 26H49a26 26 0 0 1-26-26Z" fill="#f4f4f6"/>'+ic('back',54,166,'#0a6cff')+ic('fwd',116,166,'#0a6cff')+ic('share',180,164,'#0a6cff')+ic('book',244,166,'#0a6cff')+ic('tabs',306,166,'#0a6cff'),180,164,'Safari 最下面一排按鈕，中間的分享按鈕被圈起來'),
+ cr:head(url(38,240,58)+ic('share',308,57),308,57,'網址列右邊的分享按鈕被圈起來'),
+ and:head(url(38,212,58)+ic('tabs',272,58,'#1c1c1e',.85)+ic('vdots',312,58),312,58,'Chrome 右上角直排三個點的按鈕被圈起來'),
+ sam:foot('<path d="M23 132H337V174a26 26 0 0 1-26 26H49a26 26 0 0 1-26-26Z" fill="#f4f4f6"/>'+ic('back',54,166)+ic('fwd',116,166)+ic('home',180,166)+ic('tabs',244,166)+ic('menu',303,164),303,164,'三星瀏覽器右下角三條線的按鈕被圈起來')};
+/* 選單：灰條是別的選項，只標要按的那一個 */
+const menu=(n,t,alt)=>svg(176,rr(50,12,260,152,22,'#f4f4f6')+[0,2].map(i=>rr(74,30+i*48,22,22,6,'#c9c9d0')+rr(110,35+i*48,[130,0,100][i],12,6,'#d6d6dc')).join('')+rr(58,64,244,46,12,'#ffe9a8')+ic(n,86,87)+tx(112,94,t,'font-weight="700" style="font-size:20px"')+`<rect class="rg" x="58" y="64" width="244" height="46" rx="12" fill="none" stroke="#e3261b" stroke-width="4"/>`,alt);
+const ok=(t)=>`<div class="ui"><span style="display:flex;align-items:center;gap:10px"><img src="/app-192.png" alt="" width="40" height="40" style="border-radius:9px">CK師</span><em>${t}</em></div>`;
+const li=(t,x='')=>`<li><div><b>${t}</b>${x}</div></li>`,sm=t=>`<small style="margin-top:8px">${t}</small>`;
+const back='按鈕不見了？把畫面往下拉一點，或點一下網址，就會跑出來。';
+const add=n=>li('往下滑，選<i>「加入主畫面」</i>',menu('plus','加入主畫面','分享選單裡的加入主畫面')+sm(n?'沒看到的話，先點那排圓形按鈕最右邊的一個，再往下找。':'要往下滑才看得到，不在最上面。'))+li('按<i>「加入」</i>，完成！',ok('加入')+sm('看到「以網頁 App 開啟」的話，讓它開著。'));
+const pick=li('在跳出來的選單裡，選<i>「分享」</i>',menu('share','分享','選單裡的分享')+sm('就是一個方框加上向上箭頭的圖示。'));
+const S={i27:li('點網址列<i>左邊</i>的 <i>☰</i>',M.i27+sm(back))+pick+add(1),i26:li('點網址列<i>右邊</i>的 <i>⋯</i>',M.i26+sm(back))+pick+add(1),i18:li('點網址列旁或最下面的<i>「分享」</i>',M.i18+sm(back))+add(0),
+ cr:li('點網址列<i>右邊</i>的<i>「分享」</i>',M.cr+sm('就是一個方框加上向上箭頭的圖示。'))+add(1),
+ pad:li('點畫面<i>右上角</i>的<i>「分享」</i>',M.cr+sm('找不到的話，先點網址列旁邊的 ⋯ 或 ☰，裡面就有「分享」。'))+add(1),
+ and:li('點<i>右上角</i>的 <i>⋮</i>',M.and+sm('要用 Chrome 開這一頁。'))+li('選<i>「加到主畫面」</i>',menu('home','加到主畫面','選單裡的加到主畫面')+sm('有些手機寫「安裝並建立捷徑」或「安裝應用程式」，也是這個。'))+li('按<i>「安裝」</i>，完成！',ok('安裝')+sm('有些手機寫「新增」或「建立捷徑」。')),
+ sam:li('點<i>右下角</i>的 <i>☰</i>',M.sam)+li('選「新增頁面至」，再選<i>「主螢幕」</i>',menu('plus','新增頁面至','選單裡的新增頁面至')+sm('名稱可能差一點，找有「新增」的那個。'))+li('按<i>「新增」</i>，完成！',ok('新增'))};
+const v=+(u.match(/Version\/(\d+)/)||[])[1]||0,oth=/CriOS|EdgiOS|FxiOS/.test(u);
+let os='ios',iv=IOS&&!PAD&&v&&v<26?'i18':v===26&&IOS?'i26':'i27',ev=null;
+function draw(){
+  A.querySelectorAll('[data-os]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.os===os));let h='';
+  if(os==='ios'){
+    const k=IOS&&PAD?'pad':IOS&&oth?'cr':iv;
+    h='<div class="key">最重要的一步：先找到<b>「分享」</b>在哪裡。找到它，後面就很快。</div>';
+    if(k===iv)h+='<p class="q">看一下網址列旁邊，你的是哪一種？</p><div class="ch" role="group" aria-label="網址列旁邊的按鈕">'+[['i27','menu','左邊有 ☰'],['i26','dots','右邊有 ⋯'],['i18','share','直接有分享']].map(([a,n,t])=>`<button type="button" data-iv="${a}" aria-pressed="${a===iv}">${one(n)}${t}</button>`).join('')+'</div>';
+    h+=`<ol>${S[k]}</ol>`;
+  }else{
+    if(ev)h+='<p>按一下，再按「安裝」就好。</p><button class="b" type="button" data-in>安裝 CK師</button><p style="color:#dcbf86;font-size:15px">按鈕沒反應的話，照下面做：</p>';
+    else h+='<div class="key">Android 不用找「分享」。先找到瀏覽器的<b>選單按鈕</b>就好。</div>';
+    h+=`<ol>${S[/SamsungBrowser/.test(u)?'sam':'and']}</ol>`;
+  }
+  q('[data-st]').innerHTML=h;
+}
+const show=k=>{A.querySelectorAll('[data-v]').forEach(e=>e.hidden=e.dataset.v!==k);q('[data-g]').hidden=!(k==='guide'||k==='pc');if(k==='guide'||k==='pc')draw()};
+const kind=()=>{if(INAPP){q('[data-lt]').innerHTML=LINE?'你現在是在 <b>LINE 裡面</b>看網頁，這裡沒有「加入主畫面」。要先換到手機的瀏覽器。':'你現在是在 <b>App 裡面</b>看網頁，這裡沒有「加入主畫面」。要先換到手機的瀏覽器。';q('[data-br]').textContent=AND?'回到手機桌面，打開 Chrome':'回到手機桌面，打開 Safari';if(!LINE){q('[data-ln]').hidden=true;q('[data-lw]').textContent='照著做三步就好：'}return'line'}
+  os=AND?'android':'ios';return IOS||AND?'guide':'pc'};
+A.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.os){os=d.os;draw()}
+  if(d.iv){iv=d.iv;draw();q(`[data-iv=${iv}]`).focus()}
+  if('cp' in d){const t='https://ckboy7788.github.io/app/';try{await navigator.clipboard.writeText(t)}catch(_){const i=document.createElement('textarea');i.value=t;A.append(i);i.select();document.execCommand('copy');i.remove()}b.textContent='已複製，去瀏覽器貼上'}
+  if('in' in d&&ev){const p=ev;ev=null;p.prompt();const r=await p.userChoice;if(r.outcome==='accepted')show('done');else draw()}});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;if(!A.hidden&&!q('[data-g]').hidden)draw()});
 addEventListener('appinstalled',()=>show('done'));
-q('[data-in]').onclick=async()=>{if(!ev)return;ev.prompt();const r=await ev.userChoice;ev=null;q('[data-rd]').hidden=true;if(r.outcome==='accepted')show('done')};
-const pg=[...document.body.children].filter(e=>e!==A&&e.tagName==='DIV');
-const close=()=>{A.hidden=true;pg.forEach(e=>e.inert=false);document.body.style.overflow=''};q('[data-x]').onclick=close;addEventListener('keydown',e=>{if(e.key==='Escape'&&!A.hidden)close()});
-if(self===top&&location.hash==='#app'){history.replaceState(null,'','/index.html');if(!app){show(kind());A.hidden=false;pg.forEach(e=>e.inert=true);document.body.style.overflow='hidden'}}})();
+const rest=[...document.body.children].filter(e=>e!==A&&e.tagName==='DIV');
+const close=()=>{A.hidden=true;rest.forEach(e=>e.inert=false);document.body.style.overflow=''};q('[data-x]').onclick=close;addEventListener('keydown',e=>{if(e.key==='Escape'&&!A.hidden)close()});
+if(self===top&&location.hash==='#app'){history.replaceState(null,'','/index.html');if(!app){show(kind());A.hidden=false;rest.forEach(e=>e.inert=true);document.body.style.overflow='hidden'}}})();
 </script>
 </body>
 </html>
