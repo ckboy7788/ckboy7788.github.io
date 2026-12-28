@@ -150,7 +150,7 @@ function show(a){
 addEventListener('resize',()=>last&&show(last));
 nb.onclick=()=>bd.showModal();bd.onclick=e=>{if(e.target===bd||e.target.closest('[data-x]'))bd.close()};
 /*DEMO*/
-try{show(JSON.parse(localStorage.getItem(K)))}catch(e){}
+try{const c=localStorage.getItem(K);if(c)show(JSON.parse(c))}catch(e){}
 fetch(URL_).then(r=>r.ok?r.json():r.status===404?null:Promise.reject()).then(j=>{const t=j?j.fields.items.stringValue:'[]';show(JSON.parse(t));try{localStorage.setItem(K,t)}catch(e){}}).catch(()=>{if(!last)nb.querySelector('.e').textContent='暫時讀不到公告，請稍後再開'});
 /*END*/
 if(location.hash==='#news')setTimeout(()=>nb.disabled||bd.showModal(),900);
