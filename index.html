@@ -135,14 +135,14 @@ let last=null,news=[];
 const TW={me:'測量與不確定度',x1:'直線運動',x2:'平面運動',tq:'靜力平衡',nt:'牛頓運動定律',pd:'週期運動',gr:'萬有引力',mo:'動量與角動量',en:'功與能量',co:'碰撞',he:'熱學',ro:'繩波',wa:'水波',so:'聲波',op:'光波：幾何光學',in:'光波：物理光學',el:'靜電學',ma:'電流的磁效應',em:'電磁感應',ci:'電路學',qu:'量子現象',at:'原子結構'};
 async function tower(){const t=Date.now(),ym=d=>new Date(d+288e5).toISOString().slice(0,7).replace('-',''),out=[];
   await Promise.all([...new Set([ym(t),ym(t-6048e5)])].map(async m=>{try{const r=await fetch(URL_.replace('board/public','towernews/'+m));if(!r.ok)return;const f=(await r.json()).fields.b.mapValue.fields;
-    for(const k in f){const e=Date.parse(((f[k].mapValue.fields||{}).e||{}).timestampValue||'');if(Object.hasOwn(TW,k)&&e>t-6048e5&&e<t+36e5)out.push({kind:'過塔',tower:1,to:'格物仙境',title:`一位門人通過「${TW[k]}」塔`,at:e,day:new Date(e+288e5).toISOString().slice(0,10),url:'https://ckboy7788.github.io/shiban-sect/',go:'進格物仙境看看'})}}catch(e){}}));
+    for(const k in f){const z=f[k].mapValue.fields||{},e=Date.parse((z.e||{}).timestampValue||''),who={1:'十方躍龍峰門人',2:'三才天機峰門人'}[(z.g||{}).integerValue]||'一位門人';if(Object.hasOwn(TW,k)&&e>t-6048e5&&e<t+36e5)out.push({kind:'過塔',tower:1,to:'格物仙境',title:`${who}通過「${TW[k]}」塔`,at:e,day:new Date(e+288e5).toISOString().slice(0,10),url:'https://ckboy7788.github.io/shiban-sect/',go:'進格物仙境看看'})}}catch(e){}}));
   news=out.sort((x,y)=>y.at-x.at).slice(0,2);if(news.length)show(last||[])}
 function show(a){
   a=(Array.isArray(a)?a:[]).filter(x=>x&&x.title);last=a;a=[...a,...news];const past=x=>x.due&&x.due<today;
   a.sort((x,y)=>past(x)-past(y)||(x.tower||0)-(y.tower||0)||(y.at||0)-(x.at||0));
   const live=a.filter(x=>!past(x)),box=nb.querySelector('.l'),more=nb.querySelector('.m');nb.disabled=!a.length;
   const phone=innerWidth<=760,H=innerHeight,n=phone?(H<640||(H>=730&&H<780)?1:2):3;
-  if(live.length)box.replaceChildren(...live.slice(0,n).map(x=>{const r=el('span',null,{className:'r'});r.append(el('i',md(x.day)),el('span',(x.tower?'過塔｜':x.to&&x.to!=='全部'?x.to+'｜':'')+x.title));return r}));
+  if(live.length)box.replaceChildren(...live.slice(0,n).map(x=>{const r=el('span',null,{className:'r'});r.append(el('i',md(x.day)),el('span',(x.tower?(phone?'':'過塔｜'):x.to&&x.to!=='全部'?x.to+'｜':'')+x.title));return r}));
   else box.replaceChildren(el('span',a.length?'目前沒有新公告，點這裡看之前的':'目前沒有公告',{className:'e'}));
   more.textContent=live.length?`看全部 ${a.length} 則`:'';
   nb.setAttribute('aria-label','布告欄：'+(live.length?`最新 ${live[0].title}，共 ${a.length} 則，點開看內容`:box.textContent));
