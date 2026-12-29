@@ -112,7 +112,7 @@ let z;addEventListener('resize',()=>{clearTimeout(z);z=setTimeout(clear,150)});c
 #bd li{padding:16px 0;border-bottom:1px solid #3d2b17}
 #bd .g{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:15px;color:#dcbf86}
 #bd .g i{font-style:normal;font-weight:700;color:#fff;padding:1px 11px;border-radius:99px;background:#7a5517}
-#bd .g i[data-k=作業]{background:#17544d}#bd .g i[data-k=成績]{background:#a8281e}#bd .g i[data-k=考試]{background:#1f3d7a}#bd .g i[data-k=活動]{background:#5a2a5e}
+#bd .g i[data-k=作業]{background:#17544d}#bd .g i[data-k=成績]{background:#a8281e}#bd .g i[data-k=考試]{background:#1f3d7a}#bd .g i[data-k=活動]{background:#5a2a5e}#bd .g i[data-k=過塔]{background:#7c1f1c}
 #bd strong{display:block;margin-top:5px;font-size:19px;line-height:1.45}
 #bd p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #bd li a{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;padding:0 20px;border-radius:99px;background:#f0c665;color:#1a100b;font-weight:700;text-decoration:none}
@@ -130,17 +130,23 @@ const URL_='https://firestore.googleapis.com/v1/projects/ckboy7788-38ec2/databas
 const $=s=>document.querySelector(s),nb=$('.nb'),bd=$('#bd'),ul=$('#bd ul'),pg=$('.pg');
 const el=(t,x,p={})=>{const e=document.createElement(t);if(x!=null)e.textContent=x;for(const k in p)k==='d'?e.dataset.k=p[k]:e[k]=p[k];return e};
 const pad=n=>String(n).padStart(2,'0'),now=new Date(),today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`,md=s=>s?+s.slice(5,7)+'/'+ +s.slice(8,10):'';
-let last=null;
+let last=null,news=[];
+/* 過塔消息：格物仙境的 towernews/年月，只有塔代碼和時間，沒有名字；讀不到就當作沒有 */
+const TW={me:'測量與不確定度',x1:'直線運動',x2:'平面運動',tq:'靜力平衡',nt:'牛頓運動定律',pd:'週期運動',gr:'萬有引力',mo:'動量與角動量',en:'功與能量',co:'碰撞',he:'熱學',ro:'繩波',wa:'水波',so:'聲波',op:'光波：幾何光學',in:'光波：物理光學',el:'靜電學',ma:'電流的磁效應',em:'電磁感應',ci:'電路學',qu:'量子現象',at:'原子結構'};
+async function tower(){const t=Date.now(),ym=d=>new Date(d+288e5).toISOString().slice(0,7).replace('-',''),out=[];
+  await Promise.all([...new Set([ym(t),ym(t-6048e5)])].map(async m=>{try{const r=await fetch(URL_.replace('board/public','towernews/'+m));if(!r.ok)return;const f=(await r.json()).fields.b.mapValue.fields;
+    for(const k in f){const e=Date.parse(((f[k].mapValue.fields||{}).e||{}).timestampValue||'');if(Object.hasOwn(TW,k)&&e>t-6048e5&&e<t+36e5)out.push({kind:'過塔',tower:1,to:'格物仙境',title:`一位門人通過「${TW[k]}」塔`,at:e,day:new Date(e+288e5).toISOString().slice(0,10),url:'https://ckboy7788.github.io/shiban-sect/',go:'進格物仙境看看'})}}catch(e){}}));
+  news=out.sort((x,y)=>y.at-x.at).slice(0,2);if(news.length)show(last||[])}
 function show(a){
-  a=(Array.isArray(a)?a:[]).filter(x=>x&&x.title);const past=x=>x.due&&x.due<today;
-  a.sort((x,y)=>past(x)-past(y)||(y.at||0)-(x.at||0));
+  a=(Array.isArray(a)?a:[]).filter(x=>x&&x.title);last=a;a=[...a,...news];const past=x=>x.due&&x.due<today;
+  a.sort((x,y)=>past(x)-past(y)||(x.tower||0)-(y.tower||0)||(y.at||0)-(x.at||0));
   const live=a.filter(x=>!past(x)),box=nb.querySelector('.l'),more=nb.querySelector('.m');nb.disabled=!a.length;
   const phone=innerWidth<=760,H=innerHeight,n=phone?(H<640||(H>=730&&H<780)?1:2):3;
-  if(live.length)box.replaceChildren(...live.slice(0,n).map(x=>{const r=el('span',null,{className:'r'});r.append(el('i',md(x.day)),el('span',(x.to&&x.to!=='全部'?x.to+'｜':'')+x.title));return r}));
+  if(live.length)box.replaceChildren(...live.slice(0,n).map(x=>{const r=el('span',null,{className:'r'});r.append(el('i',md(x.day)),el('span',(x.tower?'過塔｜':x.to&&x.to!=='全部'?x.to+'｜':'')+x.title));return r}));
   else box.replaceChildren(el('span',a.length?'目前沒有新公告，點這裡看之前的':'目前沒有公告',{className:'e'}));
   more.textContent=live.length?`看全部 ${a.length} 則`:'';
   nb.setAttribute('aria-label','布告欄：'+(live.length?`最新 ${live[0].title}，共 ${a.length} 則，點開看內容`:box.textContent));
-  if(phone)pg.style.setProperty('--nb',nb.offsetHeight+22+'px');last=a;
+  if(phone)pg.style.setProperty('--nb',nb.offsetHeight+22+'px');
   if(!a.length){ul.replaceChildren();return}
   ul.replaceChildren(...a.map(x=>{const li=el('li',null,{className:past(x)?'o':''}),g=el('div',null,{className:'g'});
     g.append(el('i',x.kind,{d:x.kind}),el('span',x.to||'全部'),el('span',md(x.day)+' 公布'));if(x.due)g.append(el('span',past(x)?'已截止':md(x.due)+' 截止'));
@@ -152,6 +158,7 @@ nb.onclick=()=>bd.showModal();bd.onclick=e=>{if(e.target===bd||e.target.closest(
 /*DEMO*/
 try{const c=localStorage.getItem(K);if(c)show(JSON.parse(c))}catch(e){}
 fetch(URL_).then(r=>r.ok?r.json():r.status===404?null:Promise.reject()).then(j=>{const t=j?j.fields.items.stringValue:'[]';show(JSON.parse(t));try{localStorage.setItem(K,t)}catch(e){}}).catch(()=>{if(!last)nb.querySelector('.e').textContent='暫時讀不到公告，請稍後再開'});
+tower();
 /*END*/
 if(location.hash==='#news')setTimeout(()=>nb.disabled||bd.showModal(),900);
 })()</script>
