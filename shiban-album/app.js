@@ -35,7 +35,7 @@ async function login(say) {
 function gate(msg = '') {
   const m = h('p', {role: 'alert'}, msg);
   app.replaceChildren(h('section', {class: 'gate'}, h('div', {class: 'ticket'}, h('div', {class: 'rt'}, '高一10', h('i', {}, '→'), '高二10'), h('small', {}, '限石斑同學搭乘')),
-    h('p', {}, '照片和留言只有石斑的同學與導師看得到。請用學校 Google 帳號登入。'), h('button', {onclick: () => login(t => m.textContent = t)}, '用學校 Google 帳號登入'), m));
+    h('p', {}, '照片和留言只有石斑（10 班）的同學和老師看得到。請用學校 Google 帳號登入。'), h('button', {onclick: () => login(t => m.textContent = t)}, '用學校 Google 帳號登入'), m));
 }
 async function enter(u) {
   app.replaceChildren(h('p', {}, '驗票中…'));
@@ -43,7 +43,7 @@ async function enter(u) {
     const email = u.email.toLowerCase();
     const [me, master] = await Promise.all([db.collection('members').doc(email).get(), db.collection('vault').doc('key').get().then(() => true, e => { if (e.code === 'permission-denied') return false; throw e; })]);
     const no = me.exists ? me.data().no : 0;
-    if (!master && !(no > 0 && no < 100)) { await auth.signOut(); return gate(`「${email}」不在石斑名冊上。請改用學校帳號，或告訴老師。`); }
+    if (!master && !(no > 0 && no < 100) && !(no > 200 && no < 208)) { await auth.signOut(); return gate(`「${email}」不能進入。這裡只開放十方躍龍峰（10 班）的同學和老師，請確認用的是學校帳號。`); }
     const c = await db.collection('albumcfg').doc('main').get();
     S = {uid: u.uid, no, master, name: u.displayName || '石斑同學', ev: c.exists ? JSON.parse(c.data().json).events : []};
     if (c.exists && TH[c.data().theme]) root.dataset.theme = c.data().theme;
