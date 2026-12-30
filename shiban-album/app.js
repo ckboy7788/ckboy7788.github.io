@@ -24,9 +24,10 @@ const jpeg = b => new Blob([b.toUint8Array()], {type: 'image/jpeg'});
 const photo = id => { if (!cache.has(id)) cache.set(id, stored(id, () => db.collection('albumphotos').doc(id).get().then(d => { if (!d.exists) throw new Error('none'); return jpeg(d.data().img); })).then(url).catch(e => { cache.delete(id); throw e; })); return cache.get(id); };
 const thumb = ev => thumbs[ev] = thumbs[ev] || stored('c-' + ev + '-' + S.ver, () => db.collection('albumthumbs').doc(ev).get().then(d => d.exists ? jpeg(d.data().img) : null)).then(b => b ? url(b) : '').catch(() => '');
 // 小圖八張一包：一次讀取就能翻一個跨頁，省免費額度
-const packs = {}, small = p => { const k = p.b; if (!k) return photo(p.id); packs[k] = packs[k] || (async () => { const c = await keep(), m = {}; const ids = S.ev.flatMap(e => e.photos).filter(x => x.b === k).map(x => x.id);
+const packs = {}, pack = (k, ids) => packs[k] = packs[k] || (async () => { const c = await keep(), m = {};
   if (c) { const hit = await Promise.all(ids.map(i => c.match('/shiban-album/_/s-' + i))); if (hit.every(Boolean)) { for (let i = 0; i < ids.length; i++) m[ids[i]] = url(await hit[i].blob()); return m; } }
-  const d = await db.collection('albumthumbs').doc(k).get(), v = d.data().im; for (const i in v) { const b = jpeg(v[i]); m[i] = url(b); if (c) c.put('/shiban-album/_/s-' + i, new Response(b)).catch(() => {}); } return m; })().catch(e => { delete packs[k]; throw e; }); return packs[k].then(m => m[p.id]); };
+  const d = await db.collection('albumthumbs').doc(k).get(), v = d.data().im; for (const i in v) { const b = jpeg(v[i]); m[i] = url(b); if (c) c.put('/shiban-album/_/s-' + i, new Response(b)).catch(() => {}); } return m; })().catch(e => { delete packs[k]; throw e; });
+const small = p => p.b ? pack(p.b, S.ev.flatMap(e => e.photos).filter(x => x.b === p.b).map(x => x.id)).then(m => m[p.id]) : photo(p.id);
 const post = d => ({id: d.id, ...d.data({serverTimestamps: 'none'})});
 const ms = p => p.at ? p.at.toMillis() : Date.now();
 
@@ -64,6 +65,16 @@ const brand = () => { $('#ttl').textContent = TH[theme()]; document.title = 'CK�
 
 // ── 首頁 ──
 const bg = (el, ev) => { thumb(ev).then(u => u && (el.style.backgroundImage = `url(${u})`)); return el; };
+// 車站的相片堆：封面在最上面，其他張歪歪地露出來；照片不夠就墊幾張空白相紙
+const SLOT = [[50, 51, -2.5, 1.1], [23, 37, -9, .8], [77, 36, 8, .8], [27, 72, 6, .76], [75, 72, -6, .76]];
+let seen = null;
+function pile(e, n) {
+  const pick = (e.pile || e.photos.map(p => p.id)).map(i => e.photos.find(p => p.id === i)).filter(Boolean).slice(0, 5), el = h('span', {class: 'pile'});
+  SLOT.map((o, j) => { const p = pick[j], r = p ? p.w / p.h : [1.33, .75, 1.33, 1.33, .75][(j + n) % 5], A = .5 * o[3] ** 2, H = Math.min(.8, Math.sqrt(A / r)), W = H * r / 1.5, flip = n % 2 ? -1 : 1;
+    const im = p && h('img', {alt: '', draggable: 'false'}); if (im) { im.go = () => (j ? e.pile ? pack(e.id + '-pile', e.pile.filter(i => e.photos.some(x => x.id === i))).then(m => m[p.id]) : small(p) : thumb(e.id).then(u => u || small(p))).then(u => im.src = u, () => {}); }
+    return h('i', {class: im ? '' : 'bk', style: `--x:${50 + (o[0] - 50) * flip}%;--y:${o[1]}%;--r:${o[2] * flip}deg;--dx:${(o[0] - 50) * flip * .22}px;--dy:${(o[1] - 51) * .3}px;width:${W * 100}%;height:${H * 100}%`}, im || ''); }).reverse().forEach(x => el.append(x));
+  el.append(h('b', {}, `${e.photos.length} 張`)); seen.observe(el); return el;
+}
 const TRAIN = `<svg viewBox="0 0 760 112" aria-hidden="true">${[0, 1, 2].map(i => `<g transform="translate(${i * 246})"><rect width="238" height="82" y="12" rx="9" fill="#2d6da8"/><rect width="238" height="7" y="72" fill="#f0e6cf"/><path d="M6 12h226l-12-9H18z" fill="#8b9aa5"/>${[0, 1, 2, 3].map(k => `<rect x="${38 + k * 42}" y="27" width="34" height="30" rx="7" fill="#fdf3cf" stroke="#e8e2d0" stroke-width="3"/>`).join('')}<rect x="10" y="26" width="20" height="60" rx="3" fill="#1d4f86"/><rect x="209" y="26" width="20" height="60" rx="3" fill="#1d4f86"/><g fill="#333"><circle cx="46" cy="98" r="12"/><circle cx="78" cy="98" r="12"/><circle cx="164" cy="98" r="12"/><circle cx="196" cy="98" r="12"/></g></g>`).join('')}</svg>`;
 const COL = ['#a8322a', '#1f5f5b', '#2f4f7f', '#8a5a12', '#6a3560'];
 const SEC = d => d < '2025.08.3' ? '高一上車' : d < '2026.02' ? '高一上學期' : d < '2026.08' ? '高一下學期與暑假' : '高二上學期';
@@ -72,9 +83,10 @@ function home() {
   let body;
   if (theme() === 'train') {
     const sc = h('div', {class: 'scene'}, [[-6, 380, 130], [22, 520, 170], [58, 460, 140], [82, 420, 190]].map(([x, w, t]) => h('i', {class: 'hill', style: `left:${x}%;width:${w}px;height:${t * 1.5}px;top:${230 - t}px`}))); sc.insertAdjacentHTML('beforeend', TRAIN); sc.append(h('i', {class: 'hill', style: 'inset:auto 0 0;height:12px;border-radius:0;background:#6f9560'}));
+    if (seen) seen.disconnect(); seen = new IntersectionObserver(q => q.forEach(x => { if (x.isIntersecting) { seen.unobserve(x.target); x.target.querySelectorAll('img').forEach(m => m.go()); } }), {rootMargin: '300px'});
     const map = []; let last, grp;
     E.forEach((e, i) => { const s = e.date[0] === '2' ? SEC(e.date) : '每一站都會停'; if (s !== last) { map.push(h('div', {class: 'sec'}, h('b', {}, last = s))); map.push(grp = h('div')); }
-      grp.append(h('a', {class: 'st', href: '#/e/' + e.id}, h('span', {class: 'dot'}), h('span', {class: 'plate'}, h('b', {}, e.title), h('span', {}, e.date), h('i', {}, h('span', {}, i ? '← ' + E[i - 1].title : '起站'), h('span', {}, E[i + 1] ? E[i + 1].title + ' →' : '高三 →'))), bg(h('span', {class: 'win'}), e.id))); });
+      grp.append(h('a', {class: 'st', href: '#/e/' + e.id}, h('span', {class: 'dot'}), h('span', {class: 'plate'}, h('b', {}, e.title), h('span', {}, e.date)), pile(e, i))); });
     body = [sc, h('div', {class: 'ticket'}, h('div', {class: 'rt'}, '高一10', h('i', {}, '→'), '高二10'), h('small', {}, `${E.length} 站　憑學校帳號搭乘　沿途可以下車留言`)), news, h('div', {class: 'map'}, map), h('div', {class: 'ticket'}, h('div', {class: 'rt'}, '下一站，高三'), h('small', {}, '軌道還在鋪，新的回憶會加掛在這裡'))];
   } else if (theme() === 'street') body = [h('div', {class: 'lan'}, [...'石斑老街歡迎光臨'].map(c => h('i', {}, c))), news, h('div', {class: 'shops'}, E.map((e, i) => h('a', {class: 'shop', href: '#/e/' + e.id, style: '--c:' + COL[i % 5]}, h('b', {}, e.title), h('div', {class: 'aw'}), bg(h('div', {class: 'pic'}, h('span', {}, e.date)), e.id))))];
   else { const sp = []; for (let i = 0; i < E.length; i += 2) sp.push(h('div', {class: 'spread'}, E.slice(i, i + 2).map(e => h('a', {class: 'pg', href: '#/e/' + e.id}, h('div', {class: 'pol'}, bg(h('div'), e.id)), h('b', {}, e.title), h('span', {}, e.date)))));
@@ -172,7 +184,7 @@ function comments(e, p) {
 // ── 老師專用：放入相簿資料、拿掉照片 ──
 async function remove(p, ref) {   // 大圖、小圖都刪掉，並記在 gone，之後重新上傳也不會再出現
   const w = db.batch(), F = firebase.firestore.FieldValue; w.update(db.collection('albumcfg').doc('main'), {gone: F.arrayUnion(p.id)}); w.delete(db.collection('albumphotos').doc(p.id));
-  if (p.b) w.update(db.collection('albumthumbs').doc(p.b), {['im.' + p.id]: F.delete()}); const e = S.ev.find(x => x.photos.includes(p)); if (e && e.cover === p.id) w.delete(db.collection('albumthumbs').doc(e.id)); if (ref) w.delete(ref); await w.commit();
+  if (p.b) w.update(db.collection('albumthumbs').doc(p.b), {['im.' + p.id]: F.delete()}); const e = S.ev.find(x => x.photos.includes(p)); if (e && e.pile && e.pile.includes(p.id)) w.update(db.collection('albumthumbs').doc(e.id + '-pile'), {['im.' + p.id]: F.delete()}); if (e && e.cover === p.id) w.delete(db.collection('albumthumbs').doc(e.id)); if (ref) w.delete(ref); await w.commit();
   S.gone.push(p.id); if (e) e.photos = e.photos.filter(x => x !== p); const c = await keep(); if (c) { c.delete('/shiban-album/_/' + p.id); c.delete('/shiban-album/_/s-' + p.id); }
 }
 function admin() {
