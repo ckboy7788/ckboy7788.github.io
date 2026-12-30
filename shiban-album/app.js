@@ -57,6 +57,7 @@ async function enter(u) {
     if (!master && !(no > 0 && no < 100) && !(no > 200 && no < 208)) { await auth.signOut(); return gate(`「${email}」不能進入。這裡只開放十方躍龍峰（10 班）的同學和老師，請確認用的是學校帳號。`); }
     const c = await db.collection('albumcfg').doc('main').get();
     S = {uid: u.uid, no, master, name: u.displayName || '石斑同學', gone: c.exists && c.data().gone || [], ver: c.exists && c.data().ver || '1', ev: c.exists ? JSON.parse(c.data().json).events : []};
+    const sty = c.exists && c.data().stories || {}; S.ev.forEach(e => { if (sty[e.id]) e.story = sty[e.id]; });
     S.ev.forEach(e => e.photos = e.photos.filter(p => !S.gone.includes(p.id)));
     if (c.exists && TH[c.data().theme]) root.dataset.theme = c.data().theme;
     brand(); $('#nav').replaceChildren(h('span', {class: 'nm'}, S.name), h('button', {class: 'lite', onclick: () => Promise.all([auth.signOut(), caches.delete(CK).catch(() => {})]).then(() => location.reload())}, '登出'));
@@ -144,12 +145,20 @@ function album(id, at) {
   addEventListener('keydown', key); addEventListener('resize', size);
   const link = (x, t) => x ? h('a', {href: '#/e/' + x.id}, t) : h('span', {}, '');
   app.replaceChildren(h('p', {class: 'crumb'}, h('a', {href: '#/'}, '← 回' + {train: '路線圖', street: '街口', book: '目錄'}[theme()])),
-    h('section', {class: 'head'}, h('div', {}, theme() !== 'train' && h('h1', {}, e.title), h('div', {class: 'd'}, `${e.date}　${e.photos.length} 張`), h('p', {class: 'txt'}, e.story)),
+    h('section', {class: 'head'}, h('div', {}, theme() !== 'train' && h('h1', {}, e.title), h('div', {class: 'd'}, `${e.date}　${e.photos.length} 張`), storyBox(e)),
       theme() === 'train' && h('div', {class: 'sign'}, h('b', {}, e.title), h('div', {}, link(P, '← ' + (P || {}).title), link(N, (N || {}).title + ' →')))),
     bookEl, h('div', {class: 'bar'}, pv, h('div', {}, rng, info), nx));
   show(k); scrollTo(0, 0);
   const un = watch(id, tag);
   stop = () => { un(); removeEventListener('keydown', key); removeEventListener('resize', size); };
+}
+// 老師可以直接改這一站的文字。另外存一份，重新上傳照片也不會蓋掉
+function storyBox(e) {
+  const box = h('div', {}), view = () => box.replaceChildren(h('p', {class: 'txt'}, e.story), S.master ? h('button', {class: 'lite', onclick: edit}, '改這段文字') : '');
+  const edit = () => { const ta = h('textarea', {maxlength: 400, rows: 5, 'aria-label': '這一站的文字', style: 'width:100%;font:inherit'}); ta.value = e.story;
+    const ok = h('button', {class: 'lite', onclick: async () => { const t = ta.value.trim(); if (!t) return; ok.disabled = true; try { await db.collection('albumcfg').doc('main').set({stories: {[e.id]: t}}, {merge: true}); e.story = t; view(); toast('文字改好了，同學重新整理就看得到。'); } catch (er) { ok.disabled = false; toast('沒有改成功。' + why(er)); } }}, '儲存');
+    box.replaceChildren(ta, ok, ' ', h('button', {class: 'lite', onclick: view}, '取消')); ta.focus(); };
+  view(); return box;
 }
 // ── 單張照片：旁邊就是留言 ──
 function single(e, pid) {
