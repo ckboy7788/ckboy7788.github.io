@@ -6,7 +6,7 @@ const theme = () => root.dataset.theme;
 // 一律用 textContent 放文字，留言不會被當成程式
 const h = (tag, at = {}, ...kids) => { const e = document.createElement(tag); for (const k in at) k.startsWith('on') ? e.addEventListener(k.slice(2), at[k]) : at[k] !== false && at[k] != null && e.setAttribute(k, at[k] === true ? '' : at[k]); e.append(...kids.flat().filter(x => x != null && x !== false)); return e; };
 const toast = t => { $('#toast').textContent = t; clearTimeout(toast.t); toast.t = setTimeout(() => $('#toast').textContent = '', 4500); };
-const why = e => e.code === 'permission-denied' ? '沒有權限，請重新登入再試。' : e.code === 'resource-exhausted' ? '今天的流量用完了，請明天再來。' : '連線有問題，請再試一次。';
+const why = e => e.code === 'missing' ? '還沒上傳' : e.code === 'permission-denied' ? '沒有權限，請重新登入再試。' : e.code === 'resource-exhausted' ? '今天的流量用完了，請明天再來。' : '連線有問題，請再試一次。';
 const when = t => t ? new Date(t).toLocaleString('zh-TW', {timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false}) : '剛剛';
 let S = null, stop = null;                       // S＝登入後的狀態
 
@@ -20,14 +20,16 @@ const url = b => URL.createObjectURL(b);
 // 看過的照片存在這台裝置，下次不用再下載；登出時清掉
 const CK = 'shiban-album-1', keep = async () => { try { return await caches.open(CK); } catch { return null; } };
 async function stored(key, get) { const c = await keep(), k = '/shiban-album/_/' + key, hit = c && await c.match(k); if (hit) return hit.blob(); const b = await get(); if (c && b) c.put(k, new Response(b)).catch(() => {}); return b; }
+const MISS = () => Object.assign(new Error('none'), {code: 'missing'}), rest = t => new Promise(r => setTimeout(r, t));
 const jpeg = b => new Blob([b.toUint8Array()], {type: 'image/jpeg'});
-const photo = id => { if (!cache.has(id)) cache.set(id, stored(id, () => db.collection('albumphotos').doc(id).get().then(d => { if (!d.exists) throw new Error('none'); return jpeg(d.data().img); })).then(url).catch(e => { cache.delete(id); throw e; })); return cache.get(id); };
+const photo = id => { if (!cache.has(id)) cache.set(id, stored(id, () => db.collection('albumphotos').doc(id).get().then(d => { if (!d.exists) throw MISS(); return jpeg(d.data().img); })).then(url).catch(e => { cache.delete(id); throw e; })); return cache.get(id); };
 const thumb = ev => thumbs[ev] = thumbs[ev] || stored('c-' + ev + '-' + S.ver, () => db.collection('albumthumbs').doc(ev).get().then(d => d.exists ? jpeg(d.data().img) : null)).then(b => b ? url(b) : '').catch(() => '');
 // 小圖八張一包：一次讀取就能翻一個跨頁，省免費額度
 const packs = {}, pack = (k, ids) => packs[k] = packs[k] || (async () => { const c = await keep(), m = {};
   if (c) { const hit = await Promise.all(ids.map(i => c.match('/shiban-album/_/s-' + i))); if (hit.every(Boolean)) { for (let i = 0; i < ids.length; i++) m[ids[i]] = url(await hit[i].blob()); return m; } }
-  const d = await db.collection('albumthumbs').doc(k).get(), v = d.data().im; for (const i in v) { const b = jpeg(v[i]); m[i] = url(b); if (c) c.put('/shiban-album/_/s-' + i, new Response(b)).catch(() => {}); } return m; })().catch(e => { delete packs[k]; throw e; });
-const small = p => p.b ? pack(p.b, S.ev.flatMap(e => e.photos).filter(x => x.b === p.b).map(x => x.id)).then(m => m[p.id]) : photo(p.id);
+  let d; for (let i = 0; ; i++) try { d = await db.collection('albumthumbs').doc(k).get(); break; } catch (e) { if (i > 1 || /denied|exhausted/.test(e.code)) throw e; await rest(1200 * (i + 1)); }
+  if (!d.exists) throw MISS(); const v = d.data().im; for (const i in v) { const b = jpeg(v[i]); m[i] = url(b); if (c) c.put('/shiban-album/_/s-' + i, new Response(b)).catch(() => {}); } return m; })().catch(e => { delete packs[k]; throw e; });
+const small = p => p.b ? pack(p.b, S.ev.flatMap(e => e.photos).filter(x => x.b === p.b).map(x => x.id)).then(m => { if (!m[p.id]) throw MISS(); return m[p.id]; }) : photo(p.id);
 const post = d => ({id: d.id, ...d.data({serverTimestamps: 'none'})});
 const ms = p => p.at ? p.at.toMillis() : Date.now();
 
@@ -118,7 +120,7 @@ function album(id, at) {
   let k = Math.min(Math.max(0, (m ? +m[1] : 1) - 1), Math.max(0, pages - 1)); if (two) k -= k % 2;
   const tags = {}, tag = by => { for (const x in tags) { const n = (by[x] || []).length; tags[x].hidden = !n; tags[x].textContent = n ? `留言 ${n}` : ''; } };
   const leaf = n => { const ps = e.photos.slice(n * PER, n * PER + PER), pos = ps.length ? lay(ps, R, n + i) : [];
-    return h('div', {class: 'leaf'}, ps.map((p, j) => { const o = pos[j], im = h('img', {alt: `${e.title} 第 ${n * PER + j + 1} 張`, draggable: 'false'}); small(p).then(u => im.src = u, () => im.alt = '讀不到');
+    return h('div', {class: 'leaf'}, ps.map((p, j) => { const o = pos[j], im = h('img', {alt: `${e.title} 第 ${n * PER + j + 1} 張`, draggable: 'false'}); small(p).then(u => im.src = u, er => { im.alt = why(er); if (er.code === 'missing' && S.master) toast('這一站有照片還沒傳上來。請到路線圖最下面的「老師專用」，先傳「相簿上傳檔」的 16 個檔案，再傳補充檔。'); });
       return h('a', {class: 'snap', draggable: 'false', href: `#/e/${id}/${p.id}`, style: `left:${o.x}%;top:${o.y * R}%;width:${o.w}%;height:${o.h * R}%;transform:rotate(${o.t}deg)`}, im, tags[p.id] = h('span', {class: 'tag', hidden: true})); }),
       ps.length ? h('span', {class: 'pn'}, n + 1) : h('p', {class: 'end'}, N ? h('a', {href: '#/e/' + N.id}, '下一站：' + N.title) : '下一站，高三')); };
   const bookEl = h('div', {class: 'album' + (two ? ' two' : ''), style: `--r:${R}`}), info = h('span', {role: 'status'}), rng = h('input', {type: 'range', min: 0, max: Math.max(0, Math.ceil(pages / step) - 1), 'aria-label': '翻到哪一頁', oninput: () => show(rng.value * step)});
@@ -201,7 +203,8 @@ async function up(files, m) {
   try {
     const heads = await Promise.all(files.map(async f => { const n = new DataView(await f.slice(0, 4).arrayBuffer()).getUint32(0); if (n > 4e6) throw new SyntaxError('x'); return {f, base: 4 + n, ...JSON.parse(await f.slice(4, 4 + n).text())}; }));
     const ver = heads[0].ver, of = heads[0].of; if (heads.some(x => x.ver !== ver)) throw new SyntaxError('x');
-    const KEY = 'up-' + ver, done = new Set(JSON.parse(localStorage[KEY] || '[]')), gone = new Set(S.gone), jobs = [];
+    const KEY = 'up-' + ver; if (JSON.parse(localStorage[KEY + '-p'] || '[]').length >= of) { delete localStorage[KEY]; delete localStorage[KEY + '-p']; }
+    const done = new Set(JSON.parse(localStorage[KEY] || '[]')), gone = new Set(S.gone), jobs = [];
     for (const x of heads) for (const d of x.docs) if (!done.has(d.id)) jobs.push([x, d]);
     const total = heads.reduce((t, x) => t + x.docs.length, 0); let n = total - jobs.length, bad = null; const t0 = Date.now(), n0 = n;
     const blob = async (x, [o, l]) => firebase.firestore.Blob.fromUint8Array(new Uint8Array(await x.f.slice(x.base + o, x.base + o + l).arrayBuffer()));
@@ -214,6 +217,9 @@ async function up(files, m) {
     await Promise.all([1, 2, 3, 4, 5, 6].map(work)); localStorage[KEY] = JSON.stringify([...done]); if (bad) throw bad;
     const parts = new Set(JSON.parse(localStorage[KEY + '-p'] || '[]')); heads.forEach(x => parts.add(x.part)); localStorage[KEY + '-p'] = JSON.stringify([...parts]);
     const miss = Array.from({length: of}, (_, i) => i + 1).filter(i => !parts.has(i)); if (miss.length) { m.textContent = `這幾個放好了，還差第 ${miss.join('、')} 個檔案。`; return; }
+    // 補充檔只帶一部分照片：先確認其他照片已經在上面，才換成新的目錄
+    const mine = new Set(heads.flatMap(x => x.docs.map(d => d.id))), need = heads[0].events.flatMap(e => { const l = [...new Set(e.photos.map(p => p.b))].filter(b => !mine.has(b)); return l.length > 1 ? [l[0], l[l.length - 1]] : l; });
+    if (need.length) { m.textContent = '正在核對其他照片…'; const q = await Promise.all(need.map(b => db.collection('albumthumbs').doc(b).get())); if (q.some(d => !d.exists)) { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-p'); m.textContent = '這是補充檔，要先把「相簿上傳檔」的 16 個檔案傳完。傳完後，再選一次這個補充檔。'; return; } }
     await db.collection('albumcfg').doc('main').set({json: JSON.stringify({events: heads[0].events}), ver, theme: S.ev.length ? theme() : heads[0].theme}, {merge: true});
     removeEventListener('beforeunload', leave); m.textContent = '全部放好了，重新整理就看得到。'; setTimeout(() => location.reload(), 1500);
   } catch (e) { m.textContent = '沒有放完，把同樣的檔案再選一次就會接著放。' + (e instanceof SyntaxError || e instanceof RangeError ? '選到的檔案不對，請選「相簿上傳檔」資料夾裡的檔案。' : why(e)); }
