@@ -16,9 +16,17 @@ const FB = 'https://www.gstatic.com/firebasejs/10.14.1/firebase-';
 const load = u => new Promise((ok, no) => document.head.append(h('script', {src: u, onload: ok, onerror: () => no(new Error('load'))})));
 let auth, db, cache = new Map(), thumbs = {};
 const ready = (async () => { await load(FB + 'app-compat.js'); await Promise.all([load(FB + 'auth-compat.js'), load(FB + 'firestore-compat.js')]); firebase.initializeApp(CFG); auth = firebase.auth(); db = firebase.firestore(); })();
-const url = b => URL.createObjectURL(new Blob([b.toUint8Array()], {type: 'image/jpeg'}));
-const photo = id => { if (!cache.has(id)) cache.set(id, db.collection('albumphotos').doc(id).get().then(d => { if (!d.exists) throw new Error('none'); return url(d.data().img); }).catch(e => { cache.delete(id); throw e; })); return cache.get(id); };
-const thumb = async ev => { if (!thumbs[ev]) thumbs[ev] = db.collection('albumthumbs').doc(ev).get().then(d => d.exists ? url(d.data().img) : '').catch(() => ''); return thumbs[ev]; };
+const url = b => URL.createObjectURL(b);
+// 看過的照片存在這台裝置，下次不用再下載；登出時清掉
+const CK = 'shiban-album-1', keep = async () => { try { return await caches.open(CK); } catch { return null; } };
+async function stored(key, get) { const c = await keep(), k = '/shiban-album/_/' + key, hit = c && await c.match(k); if (hit) return hit.blob(); const b = await get(); if (c && b) c.put(k, new Response(b)).catch(() => {}); return b; }
+const jpeg = b => new Blob([b.toUint8Array()], {type: 'image/jpeg'});
+const photo = id => { if (!cache.has(id)) cache.set(id, stored(id, () => db.collection('albumphotos').doc(id).get().then(d => { if (!d.exists) throw new Error('none'); return jpeg(d.data().img); })).then(url).catch(e => { cache.delete(id); throw e; })); return cache.get(id); };
+const thumb = ev => thumbs[ev] = thumbs[ev] || stored('c-' + ev + '-' + S.ver, () => db.collection('albumthumbs').doc(ev).get().then(d => d.exists ? jpeg(d.data().img) : null)).then(b => b ? url(b) : '').catch(() => '');
+// 小圖八張一包：一次讀取就能翻一個跨頁，省免費額度
+const packs = {}, small = p => { const k = p.b; if (!k) return photo(p.id); packs[k] = packs[k] || (async () => { const c = await keep(), m = {}; const ids = S.ev.flatMap(e => e.photos).filter(x => x.b === k).map(x => x.id);
+  if (c) { const hit = await Promise.all(ids.map(i => c.match('/shiban-album/_/s-' + i))); if (hit.every(Boolean)) { for (let i = 0; i < ids.length; i++) m[ids[i]] = url(await hit[i].blob()); return m; } }
+  const d = await db.collection('albumthumbs').doc(k).get(), v = d.data().im; for (const i in v) { const b = jpeg(v[i]); m[i] = url(b); if (c) c.put('/shiban-album/_/s-' + i, new Response(b)).catch(() => {}); } return m; })().catch(e => { delete packs[k]; throw e; }); return packs[k].then(m => m[p.id]); };
 const post = d => ({id: d.id, ...d.data({serverTimestamps: 'none'})});
 const ms = p => p.at ? p.at.toMillis() : Date.now();
 
@@ -45,9 +53,10 @@ async function enter(u) {
     const no = me.exists ? me.data().no : 0;
     if (!master && !(no > 0 && no < 100) && !(no > 200 && no < 208)) { await auth.signOut(); return gate(`「${email}」不能進入。這裡只開放十方躍龍峰（10 班）的同學和老師，請確認用的是學校帳號。`); }
     const c = await db.collection('albumcfg').doc('main').get();
-    S = {uid: u.uid, no, master, name: u.displayName || '石斑同學', ev: c.exists ? JSON.parse(c.data().json).events : []};
+    S = {uid: u.uid, no, master, name: u.displayName || '石斑同學', gone: c.exists && c.data().gone || [], ver: c.exists && c.data().ver || '1', ev: c.exists ? JSON.parse(c.data().json).events : []};
+    S.ev.forEach(e => e.photos = e.photos.filter(p => !S.gone.includes(p.id)));
     if (c.exists && TH[c.data().theme]) root.dataset.theme = c.data().theme;
-    brand(); $('#nav').replaceChildren(h('span', {class: 'nm'}, S.name), h('button', {class: 'lite', onclick: () => auth.signOut().then(() => location.reload())}, '登出'));
+    brand(); $('#nav').replaceChildren(h('span', {class: 'nm'}, S.name), h('button', {class: 'lite', onclick: () => Promise.all([auth.signOut(), caches.delete(CK).catch(() => {})]).then(() => location.reload())}, '登出'));
     route();
   } catch (e) { gate(e.code === 'permission-denied' ? '這個帳號不能進入石斑回憶集。' : why(e)); }
 }
@@ -76,22 +85,73 @@ function home() {
   stop = un;
 }
 
-// ── 活動頁：每張照片旁邊就是留言 ──
-function album(id, focus) {
+// ── 相簿：一頁四張，電腦一次攤開兩頁 ──
+const PER = 4, wide = () => innerWidth > 760;
+const nums = {}, watch = (id, fn) => db.collection('albumposts').where('ev', '==', id).onSnapshot(q => { const by = {}; q.docs.map(post).sort((a, b) => ms(a) - ms(b)).forEach(p => (by[p.ph] = by[p.ph] || []).push(p)); nums[id] = by; fn(by); }, er => toast('留言讀不到。' + why(er)));
+// 依照片比例排成幾列，照片不裁切。回傳每張在頁面上的位置（百分比）
+function lay(ps, R, seed) {
+  const G = 4.5, W = 100 - G * 2, H = 100 / R - G * 2 - 3, r = p => p.w / p.h, n = ps.length;
+  const cuts = {1: [[1]], 2: [[1, 1], [2]], 3: [[1, 2], [2, 1], [1, 1, 1], [3]], 4: [[2, 2], [1, 3], [3, 1], [1, 2, 1], [1, 1, 2], [2, 1, 1], [1, 1, 1, 1]]}[n]; let best;
+  for (const c of cuts) { let i = 0; const rows = c.map(k => ps.slice(i, i += k)), hs = rows.map(q => (W - G * (q.length - 1)) / q.reduce((t, p) => t + r(p), 0)), hh = hs.reduce((x, y) => x + y, 0), f = Math.min(1, (H - G * (rows.length - 1)) / hh);
+    const area = rows.reduce((t, q, j) => t + q.reduce((u, p) => u + (hs[j] * f) ** 2 * r(p), 0), 0), min = Math.min(...rows.flatMap((q, j) => q.map(p => (hs[j] * f) ** 2 * r(p)))), sc = area + min * 2; if (!best || sc > best.sc) best = {sc, rows, hs: hs.map(x => x * f)}; }
+  const {rows, hs} = best, free = H - hs.reduce((x, y) => x + y, 0), gy = free / (rows.length + 1); let y = G + gy; const out = [];
+  rows.forEach((q, j) => { const w = q.reduce((t, p) => t + hs[j] * r(p), 0), gx = Math.min(G * 1.6, (100 - G * 2 - w) / Math.max(1, q.length - 1)); let x = (100 - w - gx * (q.length - 1)) / 2; if (q.length === 1 && W - w > 12) x += ((seed + j) % 2 ? 1 : -1) * Math.min(10, (W - w) / 3);
+    q.forEach((p, i) => { out.push({x, y, w: hs[j] * r(p), h: hs[j], t: (((seed * 7 + j * 5 + i * 3) % 5) - 2) * .55}); x += hs[j] * r(p) + gx; }); y += hs[j] + gy; });
+  return out;
+}
+function album(id, at) {
   const i = S.ev.findIndex(e => e.id === id), e = S.ev[i]; if (!e) return location.hash = '#/';
-  const P = S.ev[i - 1], N = S.ev[i + 1], link = (x, t) => x ? h('a', {href: '#/e/' + x.id}, t) : h('span', {}, '');
-  const box = {}, dlg = h('dialog', {onclick: ev => ev.target.tagName !== 'IMG' && dlg.close()});
-  const io = new IntersectionObserver(q => q.forEach(x => { if (!x.isIntersecting) return; io.unobserve(x.target); const im = x.target; photo(im.dataset.id).then(u => im.src = u, er => im.alt = '照片讀不到：' + why(er)); }), {rootMargin: '500px'});
-  const gal = h('div', {class: 'gal'}, e.photos.map((p, k) => {
-    const im = h('img', {'data-id': p.id, width: p.w, height: p.h, alt: `${e.title} 第 ${k + 1} 張`}), c = comments(e, p); box[p.id] = c; io.observe(im);
-    return h('article', {class: 'ph', id: 'p-' + p.id}, h('div', {class: 'im'}, h('button', {'aria-label': '放大照片', onclick: () => { if (!im.src) return; dlg.replaceChildren(h('img', {src: im.src, alt: im.alt}), h('button', {}, '關閉')); dlg.showModal(); }}, im)), c.el); }));
+  const m = /^p(\d+)$/.exec(at || ''); if (at && !m) return single(e, at);
+  const P = S.ev[i - 1], N = S.ev[i + 1], pages = Math.ceil(e.photos.length / PER), two = wide(), step = two ? 2 : 1, R = two ? .86 : .74;
+  let k = Math.min(Math.max(0, (m ? +m[1] : 1) - 1), Math.max(0, pages - 1)); if (two) k -= k % 2;
+  const tags = {}, tag = by => { for (const x in tags) { const n = (by[x] || []).length; tags[x].hidden = !n; tags[x].textContent = n ? `留言 ${n}` : ''; } };
+  const leaf = n => { const ps = e.photos.slice(n * PER, n * PER + PER), pos = ps.length ? lay(ps, R, n + i) : [];
+    return h('div', {class: 'leaf'}, ps.map((p, j) => { const o = pos[j], im = h('img', {alt: `${e.title} 第 ${n * PER + j + 1} 張`, draggable: 'false'}); small(p).then(u => im.src = u, () => im.alt = '讀不到');
+      return h('a', {class: 'snap', draggable: 'false', href: `#/e/${id}/${p.id}`, style: `left:${o.x}%;top:${o.y * R}%;width:${o.w}%;height:${o.h * R}%;transform:rotate(${o.t}deg)`}, im, tags[p.id] = h('span', {class: 'tag', hidden: true})); }),
+      ps.length ? h('span', {class: 'pn'}, n + 1) : h('p', {class: 'end'}, N ? h('a', {href: '#/e/' + N.id}, '下一站：' + N.title) : '下一站，高三')); };
+  const bookEl = h('div', {class: 'album' + (two ? ' two' : ''), style: `--r:${R}`}), info = h('span', {role: 'status'}), rng = h('input', {type: 'range', min: 0, max: Math.max(0, Math.ceil(pages / step) - 1), 'aria-label': '翻到哪一頁', oninput: () => show(rng.value * step)});
+  const pv = h('button', {onclick: () => turn(-1)}, '上一頁'), nx = h('button', {onclick: () => turn(1)}, '下一頁');
+  const spread = n => { const s = h('div', {class: 'sp'}, leaf(n), two && leaf(n + 1)); return s; };
+  const mark = () => { info.textContent = two && k + 1 < pages ? `第 ${k + 1}、${k + 2} 頁，共 ${pages} 頁` : `第 ${k + 1} 頁，共 ${pages} 頁`; rng.value = Math.floor(k / step); pv.disabled = k <= 0; nx.disabled = k + step >= pages; history.replaceState(null, '', `#/e/${id}/p${k + 1}`); tag(nums[id] || {}); e.photos.slice((k + step) * PER, (k + step * 2) * PER).forEach(p => small(p).catch(() => {})); };
+  const show = n => { k = Math.min(Math.max(0, n), Math.max(0, pages - 1)); bookEl.replaceChildren(spread(k)); mark(); };
+  let busy = false;
+  const turn = d => { const n = k + d * step; if (busy || n < 0 || n >= pages) return; const old = bookEl.firstChild, nw = spread(n), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    k = n; if (calm || !old) { bookEl.replaceChildren(nw); return mark(); } busy = true; old.classList.add('old'); bookEl.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    const page = h('div', {class: 'flip ' + (d > 0 ? 'fwd' : 'back')}), front = old.children[two && d > 0 ? 1 : 0].cloneNode(true), back = two ? nw.children[d > 0 ? 0 : 1].cloneNode(true) : h('div', {class: 'leaf'}); front.classList.add('f'); back.classList.add('b');
+    // 小圖可能還沒到，翻頁用的複本跟著補上
+    if (two) nw.children[d > 0 ? 0 : 1].querySelectorAll('img').forEach((im, j) => im.addEventListener('load', () => back.querySelectorAll('img')[j].src = im.src));
+    page.append(front, back); bookEl.replaceChildren(nw, old, page); if (two) old.children[d > 0 ? 1 : 0].style.visibility = 'hidden'; else old.style.visibility = 'hidden';
+    const done = () => { if (!busy) return; busy = false; bookEl.replaceChildren(nw); }; page.addEventListener('animationend', done); setTimeout(done, 900); mark(); };
+  let sx = null; bookEl.addEventListener('pointerdown', v => sx = [v.clientX, v.clientY, 0]); bookEl.addEventListener('pointercancel', () => sx = null);
+  bookEl.addEventListener('pointerup', v => { if (!sx) return; const dx = v.clientX - sx[0], dy = v.clientY - sx[1]; sx = null; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) { bookEl.dataset.sw = 1; setTimeout(() => delete bookEl.dataset.sw, 60); turn(dx < 0 ? 1 : -1); } });
+  bookEl.addEventListener('click', v => bookEl.dataset.sw && v.preventDefault(), true);
+  const key = v => { if (/INPUT|TEXTAREA/.test(v.target.tagName)) return; if (v.key === 'ArrowRight') turn(1); if (v.key === 'ArrowLeft') turn(-1); };
+  const size = () => { if (wide() !== two) route(); };
+  addEventListener('keydown', key); addEventListener('resize', size);
+  const link = (x, t) => x ? h('a', {href: '#/e/' + x.id}, t) : h('span', {}, '');
   app.replaceChildren(h('p', {class: 'crumb'}, h('a', {href: '#/'}, '← 回' + {train: '路線圖', street: '街口', book: '目錄'}[theme()])),
-    h('section', {class: 'head'}, h('div', {}, theme() !== 'train' && h('h1', {}, e.title), h('div', {class: 'd'}, e.date), h('p', {class: 'txt'}, e.story)),
-      theme() === 'train' && h('div', {class: 'sign'}, h('b', {}, e.title), h('div', {}, link(P, '← ' + (P || {}).title), link(N, (N || {}).title + ' →')))), gal, dlg,
-    h('p', {class: 'crumb', style: 'margin-top:26px'}, link(P, '← ' + (P || {}).title), link(N, (N || {}).title + ' →')));
-  const un = db.collection('albumposts').where('ev', '==', id).onSnapshot(q => { const by = {}; q.docs.map(post).sort((a, b) => ms(a) - ms(b)).forEach(p => (by[p.ph] = by[p.ph] || []).push(p)); for (const k in box) box[k].draw(by[k] || []); }, er => toast('留言讀不到。' + why(er)));
-  stop = () => { un(); io.disconnect(); };
-  const f = focus && document.getElementById('p-' + focus); f ? f.scrollIntoView() : scrollTo(0, 0);
+    h('section', {class: 'head'}, h('div', {}, theme() !== 'train' && h('h1', {}, e.title), h('div', {class: 'd'}, `${e.date}　${e.photos.length} 張`), h('p', {class: 'txt'}, e.story)),
+      theme() === 'train' && h('div', {class: 'sign'}, h('b', {}, e.title), h('div', {}, link(P, '← ' + (P || {}).title), link(N, (N || {}).title + ' →')))),
+    bookEl, h('div', {class: 'bar'}, pv, h('div', {}, rng, info), nx));
+  show(k); scrollTo(0, 0);
+  const un = watch(id, tag);
+  stop = () => { un(); removeEventListener('keydown', key); removeEventListener('resize', size); };
+}
+// ── 單張照片：旁邊就是留言 ──
+function single(e, pid) {
+  const k = e.photos.findIndex(p => p.id === pid), p = e.photos[k]; if (!p) { toast('這張照片已經拿掉了。'); return location.hash = '#/e/' + e.id; }
+  const go = n => e.photos[n] && location.replace(`#/e/${e.id}/${e.photos[n].id}`), dlg = h('dialog', {onclick: v => v.target.tagName !== 'IMG' && dlg.close()});
+  const im = h('img', {width: p.w, height: p.h, alt: `${e.title} 第 ${k + 1} 張`}), c = comments(e, p); let big = false;
+  small(p).then(u => { if (!big) im.src = u; }, () => {}); photo(p.id).then(u => { big = true; im.src = u; }, er => { if (!im.src) im.alt = '照片讀不到：' + why(er); });
+  const arrow = (d, t) => h('button', {class: 'ar ' + (d < 0 ? 'l' : 'r'), 'aria-label': t, disabled: !e.photos[k + d], onclick: () => go(k + d)}, d < 0 ? '‹' : '›');
+  app.replaceChildren(h('p', {class: 'crumb'}, h('a', {href: `#/e/${e.id}/p${Math.floor(k / PER) + 1}`}, '← 回相簿第 ' + (Math.floor(k / PER) + 1) + ' 頁'), h('span', {}, `${e.title}　${k + 1} / ${e.photos.length}`)),
+    h('article', {class: 'ph'}, h('div', {class: 'im'}, h('button', {class: 'zoom', 'aria-label': '放大照片', onclick: () => { if (!im.src || im.dataset.sw) return; dlg.replaceChildren(h('img', {src: im.src, alt: im.alt}), h('button', {}, '關閉')); dlg.showModal(); }}, im), arrow(-1, '上一張'), arrow(1, '下一張')), c.el), dlg);
+  let sx = null; im.addEventListener('touchstart', v => sx = v.touches.length === 1 ? [v.touches[0].clientX, v.touches[0].clientY] : null, {passive: true});
+  im.addEventListener('touchend', v => { if (!sx) return; const t = v.changedTouches[0], dx = t.clientX - sx[0]; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(t.clientY - sx[1]) * 1.5) { im.dataset.sw = 1; go(k + (dx < 0 ? 1 : -1)); } sx = null; });
+  const key = v => { if (/INPUT|TEXTAREA/.test(v.target.tagName) || dlg.open) return; if (v.key === 'ArrowRight') go(k + 1); if (v.key === 'ArrowLeft') go(k - 1); };
+  addEventListener('keydown', key); scrollTo(0, 0); if (nums[e.id]) c.draw(nums[e.id][p.id] || []);
+  const un = watch(e.id, by => c.draw(by[p.id] || [])), pre = setTimeout(() => [k + 1, k - 1].forEach(n => e.photos[n] && photo(e.photos[n].id).catch(() => {})), 600);
+  stop = () => { un(); clearTimeout(pre); removeEventListener('keydown', key); };
 }
 function comments(e, p) {
   let to = null; const list = h('ul'), n = h('small', {}), tl = h('div', {class: 'to', hidden: true});
@@ -103,27 +163,49 @@ function comments(e, p) {
     h('button', {class: 'lite', onclick: () => reply(top)}, '回覆'),
     (S.master || x.uid === S.uid) && h('button', {class: 'lite', onclick: async v => { if (!sure++) { v.target.textContent = '再按一次就刪除'; setTimeout(() => { sure = 0; v.target.textContent = '刪除'; }, 3000); return; } try { await db.collection('albumposts').doc(x.id).delete(); } catch (er) { toast('沒有刪掉。' + why(er)); } }}, '刪除')); return li; };
   const flag = h('button', {class: 'lite', onclick: async () => { if (flag.dataset.s) { try { await db.collection('albumflags').doc(p.id + '_' + S.uid).set({ph: p.id, ev: e.id, name: S.name, uid: S.uid, at: firebase.firestore.FieldValue.serverTimestamp()}); toast('已告訴老師。'); flag.remove(); } catch (er) { toast(why(er)); } } else { flag.dataset.s = 1; flag.textContent = '確定請老師拿掉這張？再按一次'; } }}, '請老師拿掉這張');
-  const el = h('section', {class: 'cm'}, h('h2', {}, h('span', {}, '留言 ', n), !S.master && flag), list, tl, form);
+  const el = h('section', {class: 'cm'}, h('h2', {}, h('span', {}, '留言 ', n), S.master ? h('button', {class: 'lite', onclick: async v => { const t = v.target; if (!t.dataset.s) { t.dataset.s = 1; t.textContent = '確定拿掉？再按一次'; return; } try { await remove(p); toast('已拿掉。'); location.hash = '#/e/' + e.id; } catch (er) { toast(why(er)); } }}, '拿掉這張') : flag), list, tl, form);
   const draw = ps => { n.textContent = ps.length || ''; const ids = new Set(ps.map(x => x.id)), tops = ps.filter(x => !x.to || !ids.has(x.to));
     list.replaceChildren(...(tops.length ? tops.map(x => { const li = item(x, x), rs = ps.filter(r => r.to === x.id); if (rs.length) li.append(h('ul', {}, rs.map(r => item(r, x)))); return li; }) : [h('li', {class: 'none'}, '還沒有留言，你先開口吧。')])); };
   draw([]); return {el, draw};
 }
 
-// ── 老師專用：放入相簿資料、看下架請求 ──
-function admin() {
-  const m = h('p', {role: 'status'}), fl = h('div', {}), inp = h('input', {type: 'file', accept: '.json', id: 'pack', onchange: () => up(inp.files[0], m)});
-  db.collection('albumflags').get().then(q => q.empty || fl.replaceChildren(h('b', {}, '同學請您拿掉的照片'), h('ul', {}, q.docs.map(d => { const x = d.data(), e = S.ev.find(v => v.id === x.ev) || {photos: []}, k = e.photos.findIndex(v => v.id === x.ph);
-    return h('li', {}, h('a', {href: `#/e/${x.ev}/${x.ph}`}, `${e.title || x.ev} 第 ${k + 1} 張（${x.name}）　`), k >= 0 && h('button', {onclick: async () => { try { e.photos.splice(k, 1); const w = db.batch(); w.update(db.collection('albumcfg').doc('main'), {json: JSON.stringify({events: S.ev})}); w.delete(db.collection('albumphotos').doc(x.ph)); w.delete(d.ref); if (k === 0) w.delete(db.collection('albumthumbs').doc(x.ev)); await w.commit(); toast('已拿掉。'); route(); } catch (er) { toast(why(er)); } }}, '拿掉這張')); })))).catch(() => {});
-  return h('section', {class: 'adm'}, h('h2', {}, '老師專用'), S.ev.length > 0 && h('div', {class: 'th', role: 'group', 'aria-label': '版面主題'}, Object.keys(TH).map(k => h('button', {'aria-pressed': String(k === theme()), onclick: async () => { try { await db.collection('albumcfg').doc('main').update({theme: k}); root.dataset.theme = k; brand(); route(); toast('全班看到的版面都換成「' + TH[k] + '」了。'); } catch (er) { toast(why(er)); } }}, TH[k]))), h('p', {}, h('label', {for: 'pack'}, '放入或更新照片：選「石斑回憶集_相簿資料.json」。留言不會受影響。')), inp, m, fl);
+// ── 老師專用：放入相簿資料、拿掉照片 ──
+async function remove(p, ref) {   // 大圖、小圖都刪掉，並記在 gone，之後重新上傳也不會再出現
+  const w = db.batch(), F = firebase.firestore.FieldValue; w.update(db.collection('albumcfg').doc('main'), {gone: F.arrayUnion(p.id)}); w.delete(db.collection('albumphotos').doc(p.id));
+  if (p.b) w.update(db.collection('albumthumbs').doc(p.b), {['im.' + p.id]: F.delete()}); const e = S.ev.find(x => x.photos.includes(p)); if (e && e.cover === p.id) w.delete(db.collection('albumthumbs').doc(e.id)); if (ref) w.delete(ref); await w.commit();
+  S.gone.push(p.id); if (e) e.photos = e.photos.filter(x => x !== p); const c = await keep(); if (c) { c.delete('/shiban-album/_/' + p.id); c.delete('/shiban-album/_/s-' + p.id); }
 }
-async function up(f, m) {
+function admin() {
+  const m = h('p', {role: 'status'}), fl = h('div', {}), inp = h('input', {type: 'file', accept: '.album', multiple: true, id: 'pack', onchange: () => inp.files.length && up([...inp.files], m)});
+  db.collection('albumflags').get().then(q => q.empty || fl.replaceChildren(h('b', {}, '同學請您拿掉的照片'), h('ul', {}, q.docs.map(d => { const x = d.data(), e = S.ev.find(v => v.id === x.ev) || {photos: []}, k = e.photos.findIndex(v => v.id === x.ph); if (k < 0) return null;
+    const li = h('li', {}, h('a', {href: `#/e/${x.ev}/${x.ph}`}, `${e.title} 第 ${k + 1} 張（${x.name}）　`), h('button', {onclick: async () => { try { await remove(e.photos.find(v => v.id === x.ph), d.ref); li.remove(); toast('已拿掉。'); } catch (er) { toast(why(er)); } }}, '拿掉這張')); return li; })))).catch(() => {});
+  return h('section', {class: 'adm'}, h('h2', {}, '老師專用'), S.ev.length > 0 && h('div', {class: 'th', role: 'group', 'aria-label': '版面主題'}, Object.keys(TH).map(k => h('button', {'aria-pressed': String(k === theme()), onclick: async () => { try { await db.collection('albumcfg').doc('main').update({theme: k}); root.dataset.theme = k; brand(); route(); toast('全班看到的版面都換成「' + TH[k] + '」了。'); } catch (er) { toast(why(er)); } }}, TH[k]))), h('p', {}, h('label', {for: 'pack'}, '放入照片：把「相簿上傳檔」資料夾裡的檔案全部選起來，一次放入。留言不會受影響，中斷了再選一次會接著放。')), inp, m, fl);
+}
+// 上傳檔格式：4 位元組長度 + 目錄 JSON + 一張張 JPEG。只讀需要的一段，不會把整包塞進記憶體
+async function up(files, m) {
+  let lock = null; try { navigator.wakeLock.request('screen').then(x => lock = x, () => {}); } catch {}
+  m.textContent = '正在讀檔案…';
+  const leave = v => v.preventDefault(); addEventListener('beforeunload', leave);
   try {
-    const d = JSON.parse(await f.text()), un = s => firebase.firestore.Blob.fromBase64String(s), ids = Object.keys(d.photos); let n = 0;
-    for (const id of ids) { const p = d.photos[id]; await db.collection('albumphotos').doc(id).set({ev: p.ev, img: un(p.img)}); m.textContent = `已放入 ${++n} / ${ids.length} 張，請不要關掉這一頁`; }
-    for (const ev in d.thumbs) await db.collection('albumthumbs').doc(ev).set({img: un(d.thumbs[ev])});
-    await db.collection('albumcfg').doc('main').set({json: JSON.stringify({events: d.events}), theme: S.ev.length ? theme() : d.theme});
-    m.textContent = '完成，重新整理就看得到。'; setTimeout(() => location.reload(), 1200);
-  } catch (e) { m.textContent = '沒有放完，再選一次同一個檔案就會接著放。' + (e instanceof SyntaxError ? '這個檔案的格式不對。' : why(e)); }
+    const heads = await Promise.all(files.map(async f => { const n = new DataView(await f.slice(0, 4).arrayBuffer()).getUint32(0); if (n > 4e6) throw new SyntaxError('x'); return {f, base: 4 + n, ...JSON.parse(await f.slice(4, 4 + n).text())}; }));
+    const ver = heads[0].ver, of = heads[0].of; if (heads.some(x => x.ver !== ver)) throw new SyntaxError('x');
+    const KEY = 'up-' + ver, done = new Set(JSON.parse(localStorage[KEY] || '[]')), gone = new Set(S.gone), jobs = [];
+    for (const x of heads) for (const d of x.docs) if (!done.has(d.id)) jobs.push([x, d]);
+    const total = heads.reduce((t, x) => t + x.docs.length, 0); let n = total - jobs.length, bad = null; const t0 = Date.now(), n0 = n;
+    const blob = async (x, [o, l]) => firebase.firestore.Blob.fromUint8Array(new Uint8Array(await x.f.slice(x.base + o, x.base + o + l).arrayBuffer()));
+    const work = async () => { for (let j; !bad && (j = jobs.shift());) { const [x, d] = j; try {
+      if (d.ph) { if (!gone.has(d.ph)) await db.collection('albumphotos').doc(d.ph).set({ev: d.ev, img: await blob(x, d.at)}); }
+      else if (d.im) { const im = {}; for (const i in d.im) if (!gone.has(i)) im[i] = await blob(x, d.im[i]); await db.collection('albumthumbs').doc(d.id).set({im}); }
+      else await db.collection('albumthumbs').doc(d.id).set({img: await blob(x, d.at)});
+      done.add(d.id); n++; if (n % 10 === 0 || !jobs.length) localStorage[KEY] = JSON.stringify([...done]);
+      const left = Math.ceil((Date.now() - t0) / (n - n0) * (total - n) / 6e4); m.textContent = `已放入 ${n} / ${total}，大約還要 ${left} 分鐘。請不要關掉這一頁。`; } catch (er) { bad = er; } } };
+    await Promise.all([1, 2, 3, 4, 5, 6].map(work)); localStorage[KEY] = JSON.stringify([...done]); if (bad) throw bad;
+    const parts = new Set(JSON.parse(localStorage[KEY + '-p'] || '[]')); heads.forEach(x => parts.add(x.part)); localStorage[KEY + '-p'] = JSON.stringify([...parts]);
+    const miss = Array.from({length: of}, (_, i) => i + 1).filter(i => !parts.has(i)); if (miss.length) { m.textContent = `這幾個放好了，還差第 ${miss.join('、')} 個檔案。`; return; }
+    await db.collection('albumcfg').doc('main').set({json: JSON.stringify({events: heads[0].events}), ver, theme: S.ev.length ? theme() : heads[0].theme}, {merge: true});
+    removeEventListener('beforeunload', leave); m.textContent = '全部放好了，重新整理就看得到。'; setTimeout(() => location.reload(), 1500);
+  } catch (e) { m.textContent = '沒有放完，把同樣的檔案再選一次就會接著放。' + (e instanceof SyntaxError || e instanceof RangeError ? '選到的檔案不對，請選「相簿上傳檔」資料夾裡的檔案。' : why(e)); }
+  finally { removeEventListener('beforeunload', leave); if (lock) lock.release(); }
 }
 
 function route() { if (!S) return; if (stop) stop(); stop = null; const [, k, id, ph] = location.hash.split('/'); k === 'e' ? album(id, ph) : (home(), scrollTo(0, 0)); }
