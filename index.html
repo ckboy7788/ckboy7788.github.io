@@ -108,6 +108,7 @@ let z;addEventListener('resize',()=>{clearTimeout(z);z=setTimeout(clear,150)});c
 #bd header{position:sticky;top:0;z-index:1;display:flex!important;align-items:center;justify-content:space-between!important;padding:12px 10px 10px 22px!important;background:#1a110c;border-bottom:1px solid #59401f}
 #bd h2{margin:0;font:700 26px/1.3 'LXGW WenKai TC','Noto Sans TC',sans-serif;color:#f8dc98}
 #bd button{min-width:44px;min-height:44px;padding:0 12px;border:0;background:none;color:#f8dc98;font:inherit;text-decoration:underline;cursor:pointer}
+#bd h2:focus{outline:none}#bd .h{display:flex;align-items:center;gap:4px}#bd .h a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;color:#dcbf86;font-size:15px;text-decoration:underline;white-space:nowrap}
 #bd ul{list-style:none;margin:0;padding:0 22px}
 #bd li{padding:16px 0;border-bottom:1px solid #3d2b17}
 #bd .g{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:15px;color:#dcbf86}
@@ -124,7 +125,7 @@ let z;addEventListener('resize',()=>{clearTimeout(z);z=setTimeout(clear,150)});c
 @media(max-width:760px){.pg{--nb:74px}.nb{margin-top:20px;padding:15px 14px 6px;border-width:1.5px;font-size:15px;line-height:22px;box-shadow:none}.nb b{font-size:15px;padding:1px 14px;border-width:1.5px}.nb .r,.nb .e{padding:4px 2px}.nb .m{display:none}
 #bd{margin:auto auto 0;max-height:88vh;border-radius:22px 22px 0 0;border-width:1.5px 0 0}}
 </style>
-<dialog id="bd" aria-labelledby="bdt"><header><h2 id="bdt">布告欄</h2><button type="button" data-x>關閉</button></header><ul></ul></dialog>
+<dialog id="bd" aria-labelledby="bdt"><header><h2 id="bdt" tabindex="-1" autofocus>布告欄</h2><span class="h"><a href="/post/" target="_blank" rel="noopener">老師發公告</a><button type="button" data-x>關閉</button></span></header><ul></ul></dialog>
 <script>(()=>{ // 公告欄：讀 Firestore 的 board/public（公開），點一下展開
 const URL_='https://firestore.googleapis.com/v1/projects/ckboy7788-38ec2/databases/(default)/documents/board/public?key=AIzaSyCPG4lSuB_d-6o5E3ae3kTH2lcArOrf33w',K='ck-board';
 const $=s=>document.querySelector(s),nb=$('.nb'),bd=$('#bd'),ul=$('#bd ul'),pg=$('.pg');
@@ -140,14 +141,14 @@ async function tower(){const t=Date.now(),ym=d=>new Date(d+288e5).toISOString().
 function show(a){
   a=(Array.isArray(a)?a:[]).filter(x=>x&&x.title);last=a;a=[...a,...news];const past=x=>x.due&&x.due<today;
   a.sort((x,y)=>past(x)-past(y)||(x.tower||0)-(y.tower||0)||(y.at||0)-(x.at||0));
-  const live=a.filter(x=>!past(x)),box=nb.querySelector('.l'),more=nb.querySelector('.m');nb.disabled=!a.length;
+  const live=a.filter(x=>!past(x)),box=nb.querySelector('.l'),more=nb.querySelector('.m');nb.disabled=false;
   const phone=innerWidth<=760,H=innerHeight,n=phone?(H<640||(H>=730&&H<780)?1:2):3;
   if(live.length)box.replaceChildren(...live.slice(0,n).map(x=>{const r=el('span',null,{className:'r'});r.append(el('i',md(x.day)),el('span',(x.tower?(phone?'':'過塔｜'):x.to&&x.to!=='全部'?x.to+'｜':'')+x.title));return r}));
   else box.replaceChildren(el('span',a.length?'目前沒有新公告，點這裡看之前的':'目前沒有公告',{className:'e'}));
   more.textContent=live.length?`看全部 ${a.length} 則`:'';
   nb.setAttribute('aria-label','布告欄：'+(live.length?`最新 ${live[0].title}，共 ${a.length} 則，點開看內容`:box.textContent));
   if(phone)pg.style.setProperty('--nb',nb.offsetHeight+22+'px');
-  if(!a.length){ul.replaceChildren();return}
+  if(!a.length){ul.replaceChildren(el('li','目前沒有公告'));return}
   ul.replaceChildren(...a.map(x=>{const li=el('li',null,{className:past(x)?'o':''}),g=el('div',null,{className:'g'});
     g.append(el('i',x.kind,{d:x.kind}),el('span',x.to||'全部'),el('span',md(x.day)+' 公布'));if(x.due)g.append(el('span',past(x)?'已截止':md(x.due)+' 截止'));
     li.append(g,el('strong',x.title));if(x.body)li.append(el('p',x.body));
